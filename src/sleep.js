@@ -1,4 +1,4 @@
-function modelSleep({k,w,d,h,W,D,sides,pi,oak,wood,a,dark,light,ink,steel,snow,ivory,brass,B,C,disc,beam,feet,runners,panels}){
+function modelSleep({k,w,d,h,W,D,sides,pi,oak,wood,a,dark,light,ink,steel,snow,ivory,brass,B,C,disc,beam,feet,runners,cabinet}){
  const pillow=(x,y,z,u,t)=>B(x,y,z,u,11,t,snow,5).rotation.x=.1
  function bunk(y,rail){
   B(0,y,-5,w-6,9,d-12,wood,1)
@@ -43,8 +43,7 @@ function modelSleep({k,w,d,h,W,D,sides,pi,oak,wood,a,dark,light,ink,steel,snow,i
   if(k==='bunk')bunk(21,false)
   else{
    B(0,71,-18,w-8,4,62)
-   B(68,0,-18,47,71,55,wood)
-   panels(68,6,11,45,65,1,3,oak,ink)
+   cabinet(68,0,10,47,71,55,1,3,oak,ink)
    B(-27,75,-32,7,17,5,ink)
    B(-27,87,-30,54,30,4,ink,1)
    B(-27,89,-27,50,26,1,'#577687')
@@ -65,8 +64,7 @@ function modelSleep({k,w,d,h,W,D,sides,pi,oak,wood,a,dark,light,ink,steel,snow,i
   return
  }
  if(k==='daybed'){
-  B(0,0,-3,w-3,29,d-7,wood)
-  panels(0,2,D-4,w-6,27,3,1,oak,ink)
+  cabinet(0,0,D-5,w-3,29,d-5,3,1,oak,ink)
   B(0,27,4-D,w,56,8,oak,2)
   for(const s of sides)B(s*(W-4),27,0,8,47,d,oak,2)
   B(0,29,4,w-16,18,d-10,a,7)

@@ -24,6 +24,17 @@ window.qa={
   if(!intersects(a,{...a,id:'b',x:65,z:65})||intersects(a,{...a,id:'b',x:90,z:90}))throw Error('angles')
   return types.size
  },
+ furniture:()=>{
+  house[5].items=[
+   ['closet',40,0],['side',135,0],['treadmill',450,0],['media',200,0],
+   ['oneDoor',570,0],['office',60,250],['plasma',540,518,2]
+  ].map(([type,x,z,q=0])=>({...piece(type,'fixture'+type),x,z,q}))
+ },
+ player:()=>({x:walker.x,z:walker.z,activity:walker.activity,meters:walker.meters,eye:eyeHeight()}),
+ bedroom:()=>{
+  Object.assign(walker,{level:1,y:330,x:428,z:847,heading:Math.PI/2,pitch:-.87})
+  drawWalk()
+ },
  tour:()=>{
   const slot=slots.find(s=>s.id===5)
   house.doors[5]=fitDoor(piece('door','door5'),slot)
@@ -35,7 +46,7 @@ window.qa={
  pose:(heading,pitch=0,x=345,z=1140)=>{
   Object.assign(walker,{heading,pitch,x,z})
   drawWalk()
-  return nearbyDoor()?.id
+  return sceneView.aimedAction()?.door?.id
  },
  door:()=>walkDoors.find(d=>d.id==='front').target,
  step:()=>{moveDoors(.5);drawWalk()},
@@ -153,12 +164,64 @@ const server=http.createServer((req,res)=>{res.setHeader('content-type','text/ht
   const run=1100-walk-(await tick())[2]
   assert.ok(run>walk&&walk>0)
   await p.keyboard.up('Shift');await p.keyboard.up('w')
+  await p.evaluate(()=>{qa.leave();qa.open(5);qa.furniture();qa.tour()})
+  const prompt=()=>p.innerText('#doorAction')
+  const use=async()=>{await p.keyboard.press('e');await tick()}
+  const player=()=>p.evaluate(()=>qa.player())
+  await pose(0,-.55,62,149)
+  assert.equal(await prompt(),'Открыть шкафчик')
+  await use()
+  assert.equal(await prompt(),'Закрыть шкафчик')
+  await shot('open-cabinet')
+  await use()
+  await pose(0,-.92,155,134)
+  assert.equal(await prompt(),'Выдвинуть ящик')
+  await use()
+  assert.equal(await prompt(),'Задвинуть ящик')
+  await use()
+  await pose(0,-.38,280,145)
+  assert.equal(await prompt(),'Включить телевизор')
+  await use()
+  assert.equal(await prompt(),'Выключить телевизор')
+  for(const [width,height] of [[390,844],[768,1024],[1440,900]]){
+   await p.setViewportSize({width,height})
+   await pose(0,-.38,280,145)
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   await shot('watch-'+width)
+  }
+  await use()
+  await pose(Math.PI,-.28,598,395)
+  assert.equal(await prompt(),'Включить телевизор')
+  await use()
+  assert.equal(await prompt(),'Выключить телевизор')
+  await pose(0,-.88,493,235)
+  assert.equal(await prompt(),'Бежать на дорожке')
+  await use()
+  assert.equal((await player()).activity,'run')
+  for(let i=0;i<6;i++)await tick()
+  assert.ok((await player()).meters>1)
+  await shot('running')
+  await use()
+  assert.equal((await player()).z,235)
+  await pose(0,-.78,93,386)
+  assert.equal(await prompt(),'Сесть')
+  await p.click('#useDoor')
+  assert.equal((await player()).activity,'sit')
+  await use()
+  await p.evaluate(()=>qa.bedroom())
+  assert.equal(await prompt(),'Лечь')
+  await use()
+  assert.equal((await player()).activity,'lie')
+  assert.equal((await player()).eye,97)
+  await shot('lying')
+  await use()
+  assert.equal((await player()).x,428)
   await p.evaluate(()=>qa.leave())
   await p.evaluate(()=>qa.add('side'))
   await shot('drawer')
   await p.click('#step')
   await shot('drawer-turn')
   assert.deepEqual(errors,[])
-  console.log('137 previews & placements, SAT, rotation, wall mounting, persistence, door aiming and movement passed')
+  console.log('137 models, placement, persistence, aiming, movement and furniture interactions passed')
  }finally{server.close();await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

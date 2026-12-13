@@ -64,6 +64,12 @@
           "y": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 330"
           },
+          "activity": {
+            ".validate": "newData.val() === 'sit' || newData.val() === 'lie' || newData.val() === 'run'"
+          },
+          "surface": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 325"
+          },
           "yaw": {
             ".validate": "newData.isNumber() && newData.val() >= -3.15 && newData.val() <= 3.15"
           },

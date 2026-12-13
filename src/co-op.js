@@ -20,7 +20,7 @@ function beginSession(){
   for(const [id,p] of Object.entries(players||{})){
    if(id===uid||!uidOK(id)||!validLook(p.look))continue
    if(Date.now()+(session.offset||0)-p.at>35000)continue
-   if(!session.placed&&id===host&&p.y!==0&&p.y!==330)session.placed=true
+   if(!session.placed&&id===host&&(walker.activity||p.y!==0&&p.y!==330))session.placed=true
    if(!session.placed&&id===host){
     session.placed=true
     // Put the visitor close to the host without overlapping them.
@@ -28,7 +28,11 @@ function beginSession(){
     seek: for(const gap of [190,130,80])for(const delta of [0,1.57,-1.57,Math.PI]){
      const x=p.x+gap*Math.sin(p.yaw+delta),z=p.z-gap*Math.cos(p.yaw+delta)
      if(level===2||!clearWalk(x,z,level)||!floors[level].rooms.some(r=>r.id!==2&&r.parts.some(rect=>inside(x,z,rect))))continue
-     const clear=Array.from({length:12},(_,i)=>(i+1)/12).every(t=>clearWalk(p.x+(x-p.x)*t,p.z+(z-p.z)*t,level))
+     const support=p.activity&&barriers[level].find(b=>!Array.isArray(b)&&hitPiece(b,p.x,p.z))
+     const clear=Array.from({length:12},(_,i)=>(i+1)/12).every(t=>{
+      const X=p.x+(x-p.x)*t,Z=p.z+(z-p.z)*t
+      return (support&&touchesBody(support,X,Z))||clearWalk(X,Z,level)
+     })
      if(!clear)continue
      Object.assign(walker,{x,z,level,y:p.y,heading:Math.atan2(p.x-x,z-p.z),pitch:-.31})
      break seek
@@ -69,8 +73,19 @@ function stepPeers(dt,time){
  const s=live
  if(s.enabled&&time-s.last>=100){
   s.last=time
-  const {x,y,z,heading:h}=walker
-  const pose={x:Math.round(x),y:Math.round(y),z:Math.round(z),yaw:+Math.atan2(Math.sin(h),Math.cos(h)).toFixed(2)}
+  const {x,y,z,heading,activity}=walker
+  const pose={x:Math.round(x),y:Math.round(y),z:Math.round(z),yaw:+Math.atan2(Math.sin(heading),Math.cos(heading)).toFixed(2)}
+  if(activity){
+   pose.activity=activity
+   pose.surface=Math.round(walker.surface)
+   // Body direction belongs to the furniture while the camera looks around.
+   const facing=walker.facing
+   pose.yaw=+Math.atan2(Math.sin(facing),Math.cos(facing)).toFixed(2)
+   if(activity==='lie'){
+    pose.x=Math.round(x+Math.sin(facing)*walker.centerOffset)
+    pose.z=Math.round(z-Math.cos(facing)*walker.centerOffset)
+   }
+  }
   const encoded=JSON.stringify(pose)
   if(s.sent!==encoded||time-s.stamp>12000){
    s.sent=encoded;s.stamp=time
@@ -88,14 +103,20 @@ function stepPeers(dt,time){
   }
   const distance=Math.hypot(t.x-p.x,t.z-p.z,t.y-p.y)
   const turn=Math.atan2(Math.sin(t.yaw-p.yaw),Math.cos(t.yaw-p.yaw))
-  const f=distance>110||lessMotion.matches?1:1-Math.exp(-dt*17)
+  const changed=p.activity!==t.activity
+  p.activity=t.activity
+  p.surface=t.surface
+  const f=changed||distance>110||lessMotion.matches?1:1-Math.exp(-dt*17)
   const moving=distance>.2
   for(const key of ['x','y','z'])p[key]+=(t[key]-p[key])*f
   p.yaw+=turn*f
-  if(moving||peer.walking||Math.abs(turn)>.002)walkDirty=true
+  const running=p.activity==='run'&&!lessMotion.matches
+  if(changed||running||moving||peer.walking||Math.abs(turn)>.002)walkDirty=true
   peer.walking=moving
-  if(moving)peer.phase+=distance*f/15
-  if(walkDirty)sceneView.people.pose(id,p,moving&&!lessMotion.matches?Math.sin(peer.phase):0)
+  if(running)peer.phase+=dt*11
+  else if(moving)peer.phase+=distance*f/15
+  const stride=running?1.7:moving&&!lessMotion.matches?1:0
+  if(walkDirty)sceneView.people.pose(id,p,stride*Math.sin(peer.phase))
  }
 }
 function paintPeers(c,level){

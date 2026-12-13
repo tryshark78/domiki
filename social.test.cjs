@@ -7,7 +7,24 @@ const url='http://127.0.0.1:8312'
 const http=require('node:http').createServer((req,res)=>{
  const script=req.url==='/cloud.js'
  res.setHeader('content-type',script?'text/javascript':'text/html;charset=UTF-8')
- res.end(require('fs').readFileSync('design/test/'+(script?'cloud.js':'index.html')))
+ const contents=require('fs').readFileSync('design/test/'+(script?'cloud.js':'index.html'),'utf8')
+ res.end(script?contents:contents.replace('\ninitSocial()',`
+ window.tourTest={
+  pose:(x,z,heading,pitch)=>{
+   Object.assign(walker,{x,z,heading,pitch})
+   drawWalk()
+  },
+  gym:()=>{
+   const saved=house[5].items
+   house[5].items=[{...piece('treadmill','qa-run'),x:450,z:0},{...piece('office','qa-seat'),x:60,z:250}]
+   barriers=walkBlocks()
+   sceneView.startTour()
+   house[5].items=saved
+   Object.assign(walker,{level:0,y:0})
+  },
+  peer:()=>[...live.others.values()][0]?.pose
+ }
+ initSocial()`))
 })
 await new Promise(r=>http.listen(8312,'127.0.0.1',r))
 try{
@@ -95,6 +112,27 @@ await a.waitForTimeout(520)
 await a.keyboard.up('KeyW')
 let y=await location()
 assert.ok(Math.hypot(y.x-x.x,y.z-x.z)>0)
+await b.evaluate(()=>tourTest.pose(465,992,.7,-.46))
+await a.evaluate(()=>tourTest.pose(428,847,Math.PI/2,-.87))
+await a.keyboard.press('e')
+await b.waitForFunction(()=>tourTest.peer()?.activity==='lie')
+assert.equal(await b.evaluate(()=>tourTest.peer().surface),55)
+await shot(b,'friend-lying')
+await a.keyboard.press('e')
+await b.waitForFunction(()=>!tourTest.peer()?.activity)
+for(const p of [a,b])await p.evaluate(()=>tourTest.gym())
+for(const [action,player,observer] of [
+ ['run',[493,235,0,-.88],[330,180,1.15,-.36]],
+ ['sit',[93,386,0,-.78],[241,390,-.9,-.45]]
+]){
+ await b.evaluate(args=>tourTest.pose(...args),observer)
+ await a.evaluate(args=>tourTest.pose(...args),player)
+ await a.keyboard.press('e')
+ await b.waitForFunction(activity=>tourTest.peer()?.activity===activity,action)
+ await shot(b,'friend-'+action)
+ await a.keyboard.press('e')
+ await b.waitForFunction(()=>!tourTest.peer()?.activity)
+}
 await b.keyboard.press('Escape')
 await b.click('#flat')
 await shot(b,'viewplan')

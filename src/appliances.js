@@ -1,5 +1,5 @@
 function modelWash(t){
- const {k,w,d,h,W,D,sides,oak,wood,a,dark,light,ink,steel,snow,blue,B,C,disc,beam,panels}=t
+ const {k,w,d,h,W,D,sides,oak,wood,a,dark,light,ink,steel,snow,blue,B,C,disc,beam}=t
  function drum(y,dryer){
   B(0,y,-2,60,85,58,a,2)
   B(0,y+69,27,59,13,2,dryer?ink:steel)
@@ -50,8 +50,7 @@ function modelWash(t){
   break
  case 'basin':
   B(0,0,0,77,9,42,wood)
-  B(0,9,-2,w,72,46,oak)
-  panels(0,11,22,w,69,1,2)
+  t.cabinet(0,9,21,w,72,46,1,2)
   B(0,81,0,w,5,d,snow)
   C(0,86,3,31,11,snow,18)
   C(0,96,3,27,1.5,steel,14)
@@ -84,16 +83,15 @@ function modelWash(t){
   B(64,84,0,12,2,34,ink)
  }
 }
-function modelDevice({k,w,d,h,W,D,sides,pi,oak,wood,a,dark,light,ink,steel,snow,blue,B,C,disc,beam,feet,panels}){
+function modelDevice({k,w,d,h,W,D,sides,pi,oak,wood,a,dark,light,ink,steel,snow,blue,B,C,disc,beam,feet,cabinet}){
  switch(k){
  case 'media':
   feet(73,15,10,5,a)
-  B(0,9,-2,w,40,40,wood)
-  panels(0,12,19,w-2,34,3,1)
+  cabinet(0,9,18,w,40,40,3,1)
   B(0,49,0,w,3,d)
   for(const s of sides)for(const j of sides)beam(46*s,61,0,54*s,53,14*j,3,a)
   B(0,59,0,145,83,6,ink,2)
-  B(0,62,3,139,77,1,'#344e5c')
+  B(0,62,3,139,77,1,'#344e5c').userData.screen=true
   B(0,60,4,5,1,1,snow)
   break
  case 'speaker':

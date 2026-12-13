@@ -316,24 +316,37 @@ function makeScene(T){
   }
  }
  const sight=new T.Raycaster()
- sight.far=150
+ sight.far=190
+ const broadcast=makeBroadcast(T)
  const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0)
- function aimedDoor(){
-  if(!walkDoors.some(d=>d.level===walker.level&&leafDistance(walker.x,walker.z,d)<160))return
-  // Use the nearest visible mesh at the exact centre, including moving leaves.
+ function aimedAction(){
+  if(walker.level===2)return
   sight.setFromCamera({x:0,y:0},eyes)
   const hit=sight.intersectObjects(scene.children,true).find(({object})=>object.visible&&object.material!==shadowMat)
-  for(let o=hit?.object;o;o=o.parent){
+  if(!hit)return
+  for(let o=hit.object;o;o=o.parent){
    const door=walkDoors.find(d=>d.mesh===o&&d.level===walker.level)
-   if(door)return door
+   if(door){
+    if(hit.distance>150)return
+    const name=door.id==='glass'?'стеклянную дверь':door.id==='front'?'входную дверь':'дверь'
+    return {door,label:(door.target?'Закрыть ':'Открыть ')+name}
+   }
+   if(o.userData.action)return o.userData.action
+   if(o.userData.room){
+    if((o.userData.room.id>6?1:0)!==walker.level)return
+    return furnitureAction(o,pieces.get(o.userData.id),hit.point,broadcast)
+   }
   }
  }
+ function updateShadows(){renderer.shadowMap.needsUpdate=true}
  function pick(x,y,hitTest){
   ray.setFromCamera({x:x/view.clientWidth*2-1,y:1-y/view.clientHeight*2},camera)
   const point=ray.ray.intersectPlane(ground,new T.Vector3())
   if(!hitTest||!activeRoom)return point
   const hit=ray.intersectObjects([...groups.values()],true).find(h=>h.object.material!==shadowMat)
-  return {x:point.x,z:point.z,id:hit?.object.parent.userData.id}
+  let owner=hit?.object
+  while(owner&&!owner.userData.room)owner=owner.parent
+  return {x:point.x,z:point.z,id:owner?.userData.id}
  }
  function rotate(dx,dy=0){
   angle+=dx
@@ -381,5 +394,5 @@ function makeScene(T){
   return {build,show}
  }
  const people=peopleRenderer(T,scene,box,rod,mesh,dispose)
- return {draw,rotate,reset,rebuild,pick,setView,makePreview,startTour,tourView,aimedDoor,people}
+ return {draw,rotate,reset,rebuild,pick,setView,makePreview,startTour,tourView,aimedAction,updateShadows,people}
 }

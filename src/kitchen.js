@@ -4,7 +4,7 @@ function tap({C,B},x,y,z,height=26){
  C(x,y+height-8,z+14,2,6,'#9badae')
 }
 function modelKitchen(t){
- const {k,w,d,h,W,D,sides,oak,wood,a,dark,light,ink,steel,snow,ivory,blue,brass,B,C,disc,beam,feet,panels,plant}=t
+ const {k,w,d,h,W,D,sides,oak,wood,a,dark,light,ink,steel,snow,ivory,blue,brass,B,C,disc,beam,feet,plant}=t
  function oven(x,y,z,u,gas=false){
   B(x,y,z,u,60,3,steel,1)
   B(x,y+4,z+1.6,u-6,43,1,ink,1)
@@ -29,8 +29,8 @@ function modelKitchen(t){
  }
  function lower(x,u,y=86,cols=1,rows=1,z=0){
   B(x,0,z,u-6,9,47,ink)
-  B(x,9,z-2,u,y-9,55,wood)
-  panels(x,9,z+26,u,y-10,cols,rows,a,brass)
+  if(k==='kitchen'&&x===60)B(x,9,z-2,u,y-9,55,wood)
+  else t.cabinet(x,9,z+25,u,y-9,54,cols,rows,a,brass)
  }
  if(k==='kitchen'||k==='galley'){
   const full=k==='kitchen'
@@ -45,8 +45,7 @@ function modelKitchen(t){
     B(x,163,-19,30,65,23,steel)
     continue
    }
-   B(x,147,-14,u,h-147,34,wood)
-   panels(x,147,4,u,h-147,2,1,oak,ink)
+   t.cabinet(x,147,3,u,h-147,34,2,1,oak,ink)
   }
   B(0,86,0,w,4,d,ivory,1)
   B(0,89,-30,w,60,2,'#d4dfd9')
@@ -57,8 +56,8 @@ function modelKitchen(t){
  }
  switch(k){
  case 'island':
-  B(0,0,-6,150,88,68,wood)
-  panels(0,7,29,150,79,3,3,a,brass)
+  B(0,0,-6,150,7,68,wood)
+  t.cabinet(0,7,28,150,80,68,3,3,a,brass)
   for(const s of sides)B(s*78,0,0,6,89,d)
   B(0,87,0,w,5,d,ivory,1.5)
   break
@@ -73,17 +72,18 @@ function modelKitchen(t){
   break
  case 'pantry':
  case 'tower':
-  B(0,0,-2,w,h,d-4,wood)
+  B(0,0,-2,w,6,d-4,wood)
   if(k==='pantry'){
-   panels(0,6,D-3,w,68,1,2,a,brass)
-   panels(0,74,D-3,w,152,1,1,oak,a)
+   t.cabinet(0,6,D-4,w,68,d-4,1,2,a,brass)
+   t.cabinet(0,74,D-4,w,152,d-4,1,1,oak,a)
   }else{
-   panels(0,6,D-4,w,62,1,2,a,brass)
+   t.cabinet(0,6,D-5,w,62,d-5,1,2,a,brass)
+   B(0,68,-4,w,97,d-8,wood)
    oven(0,68,D-5,w)
    B(0,130,D-4,w,34,4,ink)
    B(-5,135,D-1,41,24,1,blue)
    disc(22,147,D-1,3,2,steel)
-   panels(0,165,D-4,w,55,1,1,oak,a)
+   t.cabinet(0,165,D-5,w,55,d-5,1,1,oak,a)
   }
   break
  case 'cart':

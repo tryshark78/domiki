@@ -31,7 +31,8 @@ function makeFurniture(T,box,rod,group,p){
   }
   return
  }
- if(types.get(p.type).family!==undefined)return buildModel(group,p,add,pole,books,plant)
+ const cabinet=cabinetBuilder(T,group,p,box,rod)
+ if(types.get(p.type).family!==undefined)return buildModel(group,p,add,pole,books,plant,cabinet)
  switch(p.type){
  case 'door':
   group.scale.set(p.w/82,p.h/206,p.d/4)
@@ -64,11 +65,7 @@ function makeFurniture(T,box,rod,group,p){
   break
  case 'side':
   group.scale.set(p.w/40,p.h/50,p.d/40)
-  add(0,26,-1,40,48,38,wood,1)
-  for(const y of [16,37]){
-   add(0,y,18.95,38,19,2,oak,.7)
-   pole(0,y,21,1.6,2,metal).rotation.x=Math.PI/2
-  }
+  cabinet(0,2,18,40,48,38,1,2)
   pole(0,51,0,7,2,metal)
   pole(0,62,0,1,22,metal)
   pole(0,76,0,10,14,'#ffe2ac')
@@ -85,7 +82,7 @@ function makeFurniture(T,box,rod,group,p){
    add(0,76,-14,27,2,15,metal,1)
    add(0,91,-18,4,28,4,metal)
    add(0,104,-16,66,38,4,'#202a30',1.8)
-   add(0,104,-13.9,63,35,.4,'#456679')
+   add(0,104,-13.9,63,35,.4,'#243944').userData.screen=true
    add(0,76,12,83,1,31,'#334647',.5)
    add(-6,78,11,45,2,15,'#abb8b4',.8)
    for(let i=0;i<4;i++)add(-6,79.1,6+i*3,42,.35,1.9,metal)
@@ -119,11 +116,7 @@ function makeFurniture(T,box,rod,group,p){
   break
  case 'closet':
   group.scale.set(p.w/80,p.h/120,p.d/50)
-  add(0,60,-1,80,120,48,wood,1)
-  for(const x of [-20,20]){
-   add(x,61,23,39,116,3,oak,1)
-   add(x/4,66,25,2,18,1,metal,.4)
-  }
+  cabinet(0,0,23,80,120,48,2,1)
   plant(-18,120,-6)
   break
  case 'shelf':

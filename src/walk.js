@@ -172,7 +172,7 @@ function drawMap(){
 function drawWalk(){
  if(!walker)return
  sceneView.tourView(walker)
- promptDoor()
+ promptAction()
  drawMap()
 }
 function stopMotion(){
@@ -188,6 +188,10 @@ function turnWalk(dx,dy){
  walkDirty=true
 }
 function eyeHeight(){
+ if(walker.activity){
+  const bob=walker.activity==='run'&&!lessMotion.matches?Math.sin(walker.meters*7)*1.6:0
+  return walker.eye+bob
+ }
  return 160+(walker.air||0)-(walker.crouch||0)
 }
 function moveVertical(dt,down){
@@ -217,15 +221,16 @@ function walkTick(time){
  const dt=Math.max(0,Math.min(.075,(time-lastMove)/1000))
  lastMove=time
  moveDoors(dt)
+ animateFurniture(dt,time)
  stepPeers(dt,time)
  const key=code=>Number(pressed.has(code))
  const down=key('ControlLeft')||key('ControlRight')||key('KeyC')
- moveVertical(dt,down)
+ if(!walker.activity)moveVertical(dt,down)
  const yaw=key('ArrowRight')-key('ArrowLeft'),pitch=key('ArrowDown')-key('ArrowUp')
  if(yaw||pitch)turnWalk(yaw*dt*1.9,pitch*dt*1.4)
  const x=key('KeyD')-key('KeyA')+(joystick?.x||0)
  const z=key('KeyW')-key('KeyS')-(joystick?.z||0)
- if(x||z){
+ if(!walker.activity&&(x||z)){
   const distance=dt*(down?75:key('ShiftLeft')||key('ShiftRight')?240:138)/Math.max(1,Math.hypot(x,z))
   const s=Math.sin(walker.heading),c=Math.cos(walker.heading)
   walkBy((x*c+z*s)*distance,(x*s-z*c)*distance)
@@ -304,7 +309,7 @@ function enterWalk(e){
  document.body.classList.add('walking')
  $('drawing').hidden=true
  viewCanvas.hidden=false
- viewCanvas.setAttribute('aria-label','Прогулка по дому. WASD для ходьбы, Shift для бега, Ctrl или C для приседания, пробел для прыжка, стрелки для обзора, E для двери под прицелом, Escape для выхода.')
+ viewCanvas.setAttribute('aria-label','Прогулка по дому. WASD для ходьбы, Shift для бега, Ctrl или C для приседания, пробел для прыжка, стрелки для обзора, E для действия с предметом под прицелом, Escape для выхода.')
  $('lookHelp').textContent='Тяни для обзора · Клик для захвата мыши'
  $('leave').focus({preventScroll:true})
  if(e.pointerType==='mouse'||(!e.pointerType&&matchMedia('(pointer:fine)').matches))lockMouse()
@@ -317,6 +322,7 @@ function enterWalk(e){
 function leaveWalk(){
  if(!walker)return
  endSession()
+ resetActions()
  walker=null
  walkDoors=[]
  lockHeld=false
@@ -335,13 +341,13 @@ window.addEventListener('keydown',e=>{
  if(!walker||e.altKey||e.metaKey)return
  if(e.code==='Space'){
   e.preventDefault()
-  if(!e.repeat&&!walker.speedY&&(walker.air||0)===(walker.support||0)&&(walker.air||0)<42)walker.speedY=286
+  if(!walker.activity&&!e.repeat&&!walker.speedY&&(walker.air||0)===(walker.support||0)&&(walker.air||0)<42)walker.speedY=286
   return
  }
  if(e.key==='Escape'){leaveWalk();return}
  if(e.code==='KeyE'||/^[eу]$/i.test(e.key)){
   e.preventDefault()
-  if(!e.repeat)useDoor()
+  if(!e.repeat)interact()
   return
  }
  if(e.code==='Digit1'||e.code==='Digit2'){
@@ -356,7 +362,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>pressed.delete(e.code))
 window.addEventListener('blur',stopMotion)
 document.addEventListener('visibilitychange',stopMotion)
-$('useDoor').onclick=useDoor
+$('useDoor').onclick=interact
 $('leave').onclick=leaveWalk
 $('walk').onclick=enterWalk
 $('switchLevel').onclick=()=>jumpLevel(1-levelAt(walker))

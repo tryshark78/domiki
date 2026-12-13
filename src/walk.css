@@ -12,7 +12,7 @@ body.walking{display:block;overflow:hidden}
 #leave:hover,#switchLevel:hover{background:var(--wash)}
 #aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:100%;background:white;box-shadow:0 0 0 1px #0006}
 #walkHelp,#tourNotice{display:flex;align-items:center;gap:22px;left:50%;transform:translateX(-50%);bottom:var(--edge);width:max-content;max-width:95%;font-size:14px;padding:12px 18px}
-#tourNotice{bottom:42%;text-align:center}
+#tourNotice{top:var(--edge);bottom:auto;margin:0;text-align:center}
 #tourNotice:empty{display:none}
 kbd{font:700 13px var(--body);border:1px solid var(--mid);padding:3px 6px;border-radius:3px;background:var(--white)}
 #leave kbd{margin-left:5px}
@@ -22,6 +22,7 @@ kbd{font:700 13px var(--body);border:1px solid var(--mid);padding:3px 6px;border
 #switchLevel{bottom:32px;right:var(--edge)}
 @media(max-width:750px),(pointer:coarse){
  #touchWalk{display:block}
+ #tourNotice{top:auto;bottom:53%}
  #walkHelp,#leave kbd{display:none}
  #locator{padding:7px;font-size:12px;width:120px;text-wrap:balance}
  #map{height:clamp(90px,15vh,138px)}
@@ -35,7 +36,7 @@ kbd{font:700 13px var(--body);border:1px solid var(--mid);padding:3px 6px;border
  #stick{bottom:14px}
 }
 
-#useDoor{position:absolute;top:61%;left:50%;transform:translateX(-50%);background:var(--pine);color:white;box-shadow:0 2px 8px #0003;width:max-content;max-width:90%;border-color:white}
+#useDoor{position:absolute;min-height:44px;top:61%;left:50%;transform:translateX(-50%);background:var(--pine);color:white;box-shadow:0 2px 8px #0003;width:max-content;max-width:90%;border-color:white}
 #useDoor kbd{color:var(--ink);margin-right:5px}
 #useDoor:hover{background:var(--ink)}
 #useDoor:focus-visible{outline-color:white}

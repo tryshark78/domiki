@@ -89,6 +89,4 @@
  #avatarForm{grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
 }
 
-#tourNotice{top:var(--edge);bottom:auto}
-@media(max-width:750px){#tourNotice{top:auto;bottom:25%;max-width:90%}}
 #company{max-height:23vh;overflow:hidden}

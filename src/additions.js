@@ -3,11 +3,7 @@ function modelHome(t){
  const {k,w,d,h,W,D,sides,oak,wood,a,dark,light,ink,steel,snow,blue,B,C,disc,beam}=t
  if(k==='oneDoor'){
   B(0,0,-2,w-4,9,d-7,wood)
-  B(0,9,-1.7,w,h-9,d-3.4,wood,.45)
-  B(0,9,D-3.2,w-.6,h-9.6,.6,ink)
-  B(0,8,D-2,w-.6,h-8.3,1.9,oak,.35)
-  disc(-W+6,97,D-1,2.4,.65,steel)
-  disc(-W+6,97,D-.5,1.95,1.2,a)
+  t.cabinet(0,9,D-3,w,h-9,d-3,1,1)
   return
  }
  if(k==='squareBath'){
@@ -26,8 +22,12 @@ function modelHome(t){
  if(k==='plasma'){
   B(0,19,-2,48,31,3,ink)
   B(0,0,1.1,w,h,4,a,.9)
-  B(0,1.1,3.2,w-2.2,h-2.2,.35,'#192a35')
-  for(const x of [-32,-22])B(x,8.5,3.41,x===-32?9:3,52,.1,'#213643').rotation.z=-.42
+  B(0,1.1,3.2,w-2.2,h-2.2,.35,'#192a35').userData.screen=true
+  for(const x of [-32,-22]){
+   const reflection=B(x,8.5,3.41,x===-32?9:3,52,.1,'#213643')
+   reflection.rotation.z=-.42
+   reflection.userData.reflection=true
+  }
   B(0,.35,3.2,5,.4,.3,steel)
   disc(W-4,.58,3.25,.25,.3,'#ec8046')
   return
@@ -113,7 +113,7 @@ function modelGym({k,w,d,h,sides,oak,wood,a,dark,ink,steel,snow,B,C,disc,beam,pi
   B(0,3,0,82,12,d,ink,4)
   B(0,15,12,61,1,156,'#424d50')
   B(0,14,-78,78,11,29,a,4)
-  for(let i=-6;i<=6;i++)B(0,16.1,12+i*11,59,.3,.8,'#525e5f')
+  for(let i=0;i<13;i++)B(0,16.1,-65+i*12,59,.3,.8,'#69777a').userData.belt=i
   for(const s of sides){
    B(36*s,14,13,9,3,156,steel,1)
    beam(37*s,13,-44,37*s,116,-70,7,a)

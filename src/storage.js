@@ -1,12 +1,11 @@
-function modelStorage({k,w,d,h,W,D,sides,oak,wood,a,dark,ink,steel,snow,blue,brass,B,C,disc,beam,feet,panels,books,plant}){
+function modelStorage({cabinet,k,w,d,h,W,D,sides,oak,wood,a,dark,ink,steel,snow,blue,brass,B,C,disc,beam,feet,books,plant}){
  function carcass(x,y,u,v,t=d){
   B(x,y+3,1-D,u-6.4,v-6,2,wood)
   for(const s of sides)B(x+s*(u/2-1.6),y+3,t/2-D,3.2,v-6,t,wood)
   for(const Y of [y,y+v-3])B(x,Y,t/2-D,u,3,t)
  }
  function base(y,v,cols,rows,mat=oak){
-  B(0,y,-2,w,v,d-4,wood)
-  panels(0,y,D-3,w,v,cols,rows,mat)
+  cabinet(0,y,D-4,w,v,d-4,cols,rows,mat)
   if(y)B(0,0,-1,w-7,y,d-7,a)
  }
  function bin(x,y,z=2){
@@ -16,24 +15,12 @@ function modelStorage({k,w,d,h,W,D,sides,oak,wood,a,dark,ink,steel,snow,blue,bra
  switch(k){
  case 'sliding':
   base(5,h-5,2,1,a)
-  for(const s of sides){
-   B(s*49,10,D-1.8,94,h-17,1,s===1?'#aec2c8':oak)
-   B(s*93,80,D-1,2,72,2,a)
-  }
   break
  case 'triple':
   base(8,212,3,1)
-  B(0,18,D-1.6,43,188,1,'#b4c7cc')
-  B(19,100,D-.8,2,22,1,a)
   break
  case 'armoire':
   base(7,193,2,1)
-  for(const s of sides){
-   for(const [y,v] of [[15,64],[86,107]]){
-    B(s*26,y,D-1.6,36,v,1,wood)
-    B(s*26,y+2,D-.8,32,v-4,1,oak)
-   }
-  }
   B(0,200,0,w,4,d,a)
   break
  case 'column':
@@ -72,18 +59,16 @@ function modelStorage({k,w,d,h,W,D,sides,oak,wood,a,dark,ink,steel,snow,blue,bra
  case 'lowboard':
   carcass(0,10,w,38)
   feet(78,15,10,5,a)
-  for(const s of sides){B(55*s,13,1,3,32,d-2);panels(62*s,12,D-3,51,33,1,1)}
+  for(const s of sides){B(55*s,13,1,3,32,d-2);cabinet(62*s,13,D-4,50,32,d-7,1,1)}
   B(0,26,1,74,3,d-2)
   B(0,29,5,52,9,26,ink)
   disc(20,33,18,1.3,1,snow)
   break
  case 'shoe':
   base(7,111,1,3)
-  for(let i=0;i<3;i++)B(0,38+i*37,D-1.6,66,2,1,wood)
   break
  case 'locker':
   base(10,141,2,1)
-  for(const s of sides)for(let y=21;y<145;y+=6)B(s*17.5,y,D-1.7,22,3,2,a,1).rotation.x=.28
   break
  case 'gridShelf':
  case 'stepShelf':{
@@ -149,7 +134,7 @@ function modelStorage({k,w,d,h,W,D,sides,oak,wood,a,dark,ink,steel,snow,blue,bra
   for(let y=41;y<200;y+=40)B(45,y,0,48,3,d)
   for(const y of [4,44,124])bin(44,y)
   B(-24,40,0,86,3,d)
-  panels(-24,3,D-3,86,37,2,1)
+  cabinet(-24,3,D-4,86,37,d-7,2,1)
   beam(-69,177,0,18,177,0,3,a)
   for(let i=0;i<6;i++){
    const x=-59+12*i,c=[blue,snow,brass,a][i%4]

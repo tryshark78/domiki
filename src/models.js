@@ -1,6 +1,6 @@
 // All model parts use the same material keys, shadows and picking as the original furniture.
 // B and C take the lower Y coordinate. Sloping beams are specified by their endpoints.
-function buildModel(group,p,add,pole,books,plant){
+function buildModel(group,p,add,pole,books,plant,cabinet){
  const {w,d,h,family}=types.get(p.type)
  group.scale.set(p.w/w,p.h/h,p.d/d)
  const W=w/2,D=d/2,k=p.type,sides=[-1,1],pi=Math.PI
@@ -30,28 +30,19 @@ function buildModel(group,p,add,pole,books,plant){
    else B(i*x,y,j*z,t,height,t,c,.6)
   }
  }
- function panels(x,y,z,width,height,cols,rows,mat=oak,handle=a){
-  const u=width/cols,v=height/rows
-  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
-   const X=x-width/2+u*(i+.5),Y=y+j*v
-   B(X,Y+.6,z,u-1.2,v-1.2,2,mat,.55)
-   if(rows===1)B(X+(i%2?-1:1)*(u/2-6),Y+v*.45,z+1.6,1.8,Math.min(18,v*.3),1.6,handle,.6)
-   else B(X,Y+v*.68,z+1.6,u*.38,1.7,1.6,handle,.65)
-  }
- }
  function runners(x,span,rise,c=wood){
   for(const s of sides)for(let i=-5;i<5;i++){
    const z=j=>j*span/10,y=j=>2+rise*(j/5)**2
    beam(s*x,y(i),z(i),s*x,y(i+1),z(i+1),4,c)
   }
  }
- const tools={k,w,d,h,W,D,sides,pi,oak,wood,a,dark,light,ink,steel,snow,ivory,blue,brass,B,C,disc,beam,feet,panels,runners,books,plant}
+ const tools={cabinet,k,w,d,h,W,D,sides,pi,oak,wood,a,dark,light,ink,steel,snow,ivory,blue,brass,B,C,disc,beam,feet,runners,books,plant}
  if(family===9)return modelGym(tools)
  if(family===8||['oneDoor','plasma','squareBath'].includes(k))return modelHome(tools)
  ;[modelTable,modelSeat,modelStorage,modelSleep,modelKitchen,modelWash,modelDevice][family](tools)
 }
 
-function modelTable({k,w,d,h,W,D,sides,pi,oak,wood,a,dark,ink,steel,snow,blue,brass,B,C,disc,beam,feet,panels,books,plant}){
+function modelTable({cabinet,k,w,d,h,W,D,sides,pi,oak,wood,a,dark,ink,steel,snow,blue,brass,B,C,disc,beam,feet,books,plant}){
  const top=['student','workbench','vanity'].includes(k)?76:h
  function slab(y=top,c=oak){B(0,y-4,0,w,4,d,c,1.3)}
  if(k==='tulip'||k==='oval'){
@@ -135,17 +126,15 @@ function modelTable({k,w,d,h,W,D,sides,pi,oak,wood,a,dark,ink,steel,snow,blue,br
   break
  case 'islandDesk':
   for(const i of sides){
-   B(i*56,3,0,43,69,60,wood)
    B(i*56,0,0,38,3,55,a)
-   panels(i*56,4,31,43,68,1,i>0?1:3)
+   cabinet(i*56,3,30,43,69,60,1,i>0?1:3)
   }
   B(0,34,-28,75,37,3,wood)
   break
  case 'vanity':
  case 'console':
   feet(W-5,D-5,top-20,4,a,3)
-  B(0,top-20,-2,w-3,16,d-5,wood)
-  panels(0,top-20,D-3,w-3,16,k==='vanity'?2:3,1)
+  cabinet(0,top-20,D-4,w-3,16,d-4,k==='vanity'?2:3,1)
   if(k==='vanity'){
    disc(0,110,-20,35,5,a)
    disc(0,110,-17,32,1,'#b3cbd3')

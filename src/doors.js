@@ -61,20 +61,7 @@ function leafDistance(x,z,d,angle=d.angle){
  const along=clampWalk(dx*Math.cos(a)+dz*Math.sin(a),0,d.width)
  return Math.hypot(dx-along*Math.cos(a),dz-along*Math.sin(a))
 }
-function nearbyDoor(){
- if(walker&&walker.level!==2)return sceneView.aimedDoor()
-}
-function promptDoor(){
- const d=nearbyDoor()
- $('aim').classList.toggle('ready',!!d)
- $('useDoor').hidden=!d
- if(!d)return
- const label=(d.target?'Закрыть':'Открыть')+(d.id==='glass'?' стеклянную дверь':d.id==='front'?' входную дверь':' дверь')
- if($('doorAction').textContent!==label)$('doorAction').textContent=label
-}
-function useDoor(){
- const d=nearbyDoor()
- if(!d)return
+function toggleDoor(d){
  const side=(walker.z-d.z)*Math.cos(d.base)-(walker.x-d.x)*Math.sin(d.base)
  const target=d.target?0:(d.outside||-Math.sign(side)||1)*Math.PI/2
  for(let i=1;i<=20;i++){
@@ -84,7 +71,6 @@ function useDoor(){
   }
  }
  d.target=target
- promptDoor()
 }
 function moveDoors(dt){
  for(const d of walkDoors){

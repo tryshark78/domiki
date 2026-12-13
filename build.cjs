@@ -1,7 +1,7 @@
 const fs=require('node:fs')
 const read=path=>fs.readFileSync(path,'utf8')
 const style=['design/tokens.css','src/layout.css','src/studio.css','src/walk.css','src/catalog.css','src/social.css'].map(read).join('\n')
-const app=['src/floor.js','src/doors.js','src/collection.js','src/placement.js','src/surfaces.js','src/room.js','src/gizmo.js','src/additions.js','src/models.js','src/seating.js','src/storage.js','src/sleep.js','src/kitchen.js','src/appliances.js','src/furniture.js','src/architecture.js','src/scene.js','src/finishes.js','src/studio.js','src/board.js','src/walk.js','src/catalog.js','src/avatar.js','src/social.js','src/friends.js','src/co-op.js','src/start.js'].map(read).join('\n')
+const app=['src/floor.js','src/doors.js','src/collection.js','src/placement.js','src/surfaces.js','src/room.js','src/gizmo.js','src/additions.js','src/models.js','src/seating.js','src/storage.js','src/sleep.js','src/kitchen.js','src/appliances.js','src/furniture.js','src/architecture.js','src/scene.js','src/finishes.js','src/studio.js','src/board.js','src/interactions.js','src/walk.js','src/catalog.js','src/avatar.js','src/social.js','src/friends.js','src/co-op.js','src/start.js'].map(read).join('\n')
 const test=process.argv.includes('--test')
 const out=test?'design/test':'docs'
 fs.mkdirSync(out,{recursive:true})
