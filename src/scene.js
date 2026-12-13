@@ -151,8 +151,8 @@ function makeScene(T){
  function setCamera(){
   const region=frame()
   const angles={1:-.3,2:-.7,9:.56}
-  angle=activeRoom ? (angles[activeRoom.id]??.43) : -.68
-  tilt=activeRoom ? 1.02 : 1.17
+  angle=activeRoom ? (angles[activeRoom.id]??.43) : 0
+  tilt=activeRoom ? 1.02 : 1.21
   if(activeRoom?.id===9)tilt=.87
   target.set(region.x+region.width/2,activeRoom?.id===2?155:98,region.z+region.depth/2)
   const radius=activeRoom?Math.max(region.width,region.depth)*.8+100:840

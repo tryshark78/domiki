@@ -122,13 +122,30 @@ function returnHome(note=''){
  $('saving').textContent=note
 }
 $('returnHome').onclick=()=>returnHome()
-function fitsRoom(room,items){
- const accepted=[]
- for(const piece of items){
-  if(problem(room,piece,accepted))return false
-  accepted.push(piece)
+function fitArrangement(room,items){
+ // Preserve distances and orientations. Try the original position, then
+ // slide the group inside the room or past the edge of a doorway.
+ if(!items.length)return []
+ const boxes=items.map(bounds)
+ const left=Math.min(...boxes.map(p=>p.x)),top=Math.min(...boxes.map(p=>p.z))
+ const right=Math.max(...boxes.map(p=>p.x+p.width)),bottom=Math.max(...boxes.map(p=>p.z+p.depth))
+ if(right-left>room.width||bottom-top>room.depth)return null
+ const xs=new Set([0,-left,room.width-right]),zs=new Set([0,-top,room.depth-bottom])
+ for(const [x,z,w,d] of room.parts){
+  xs.add(x-room.x-left).add(x+w-room.x-right)
+  zs.add(z-room.z-top).add(z+d-room.z-bottom)
  }
- return true
+ for(const {rect:[x,z,w,d]} of room.doors){
+  if(w>d)zs.add(z<room.z?1-top:room.depth-bottom-1)
+  else xs.add(x<room.x?1-left:room.width-right-1)
+ }
+ if(room.id===5)zs.add(36-top)
+ const offsets=[...xs].flatMap(x=>[...zs].map(z=>({x,z,dist:x*x+z*z})))
+ for(const {x,z} of offsets.sort((a,b)=>a.dist-b.dist)){
+  const moved=items.map(p=>({...p,x:p.x+x,z:p.z+z}))
+  if(moved.every(p=>!problem(room,p,[])))return moved
+ }
+ return null
 }
 $('copySpace').onclick=()=>{
  if(!visit||!activeRoom)return
@@ -138,19 +155,21 @@ $('copySpace').onclick=()=>{
  const target=$('copyTarget')
  target.replaceChildren()
  for(const room of allRooms){
-  if(room.id===2||!fitsRoom(room,source.items))continue
+  if(room.id===2||!fitArrangement(room,source.items))continue
   target.add(new Option((room.id>6?'2':'1')+' этаж · '+room.name+' №'+room.id+' · '+visit.own[room.id].items.length+' шт.',room.id))
  }
  target.value=activeRoom.id
  if(!target.value)target.selectedIndex=0
  $('pasteSpace').disabled=!target.value
- message('В списке только комнаты, куда помещается вся расстановка.')
+ message('Если у стены есть проём, мебель может сдвинуться вместе. Расстояния между предметами сохранятся.')
 }
 $('pasteSpace').onclick=()=>{
  if(!visit||!activeRoom)return
  const room=allRooms.find(r=>r.id===Number($('copyTarget').value))
  const copy=structuredClone(house[activeRoom.id])
- if(!room||!fitsRoom(room,copy.items))return
+ if(!room)return
+ copy.items=fitArrangement(room,copy.items)
+ if(!copy.items)return
  for(const item of copy.items)item.id=crypto.randomUUID()
  returnHome()
  openView(floors[room.id>6?1:0],room)

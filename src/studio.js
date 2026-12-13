@@ -175,10 +175,10 @@ function noSpace(){
  $('studioError').textContent='Нет свободного места для такого размера. Уменьши ширину или глубину.'
  if($('spec').hidden)palette(false)
 }
-function openStudio(create,colors=false,type){
+function openStudio(create,colors=false,type,stored=null){
  if(visit||drag||studio.open||(!create&&!current()))return
  isNew=create
- draft=create?{...piece(type,crypto.randomUUID()),q:0}:{...current()}
+ draft=stored?{...stored}:create?{...piece(type,crypto.randomUUID()),q:0}:{...current()}
  const rack=noWood(draft),bed=draft.type==='bed',door=draft.type==='door'
  if(door&&!configureDoor()){showShelf('placed');return}
  $('slotLabel').hidden=!door
@@ -243,7 +243,10 @@ $('spec').onsubmit=e=>{
  if(door){
   if(!isNew)delete house.doors[current().slot]
   house.doors[next.slot]=next
- }else if(isNew)house[activeRoom.id].items.push(next)
+ }else if(isNew){
+  house.reserve=house.reserve.filter(p=>p.id!==next.id)
+  house[activeRoom.id].items.push(next)
+ }
  else Object.assign(current(),next)
  changed(next.id)
  if(innerWidth<940)view.scrollIntoView({block:'start'})

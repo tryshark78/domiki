@@ -71,6 +71,11 @@
    <button id="whole" hidden>← Весь этаж</button>
    <button id="undo" disabled>Отменить</button>
   </div>
+  <details id="reserve" hidden>
+   <summary></summary>
+   <p>Эти предметы не поместились после изменения стен. Открой комнату и выбери предмет, чтобы поставить его или изменить размеры.</p>
+   <div id="storedItems"></div>
+  </details>
   <nav id="departments" aria-label="Разделы каталога">
    <button data-section="walls">Стены</button>
    <button data-section="floors">Пол</button>
@@ -101,7 +106,7 @@
   </div>
   <div id="overview">
    <div id="rooms"></div>
-   <p>Демонстрационный дом. Выбери помещение на плане или в списке.</p>
+   <p>Выбери помещение на плане или в списке.</p>
   </div>
   <div id="furnishing" hidden>
 

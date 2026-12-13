@@ -112,3 +112,7 @@ input[type=color]::-webkit-color-swatch{border:0;border-radius:2px}
  #rooms .size{font-size:13px}
  body:not(.walking) section:has(#numbers[hidden]){height:48svh;min-height:330px}
 }
+
+#reserve{margin:12px 0;padding:10px;background:var(--wash);color:var(--pine)}
+#reserve summary{cursor:pointer;font-weight:bold;padding:10px 0}
+#reserve button{display:block;width:100%;margin-top:5px;text-align:left;white-space:normal;height:auto;padding:10px}

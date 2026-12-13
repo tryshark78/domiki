@@ -43,7 +43,7 @@ function loadPlan(plan){
 }
 function compactPlan(){
  const state=structuredClone(house)
- for(const room of allRooms)for(const p of state[room.id].items){
+ for(const p of [...state.reserve,...allRooms.flatMap(room=>state[room.id].items)]){
   for(const field of ['name','family','color'])delete p[field]
  }
  return JSON.stringify(state)

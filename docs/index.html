@@ -127,6 +127,10 @@ input[type=color]::-webkit-color-swatch{border:0;border-radius:2px}
  body:not(.walking) section:has(#numbers[hidden]){height:48svh;min-height:330px}
 }
 
+#reserve{margin:12px 0;padding:10px;background:var(--wash);color:var(--pine)}
+#reserve summary{cursor:pointer;font-weight:bold;padding:10px 0}
+#reserve button{display:block;width:100%;margin-top:5px;text-align:left;white-space:normal;height:auto;padding:10px}
+
 #pencil{position:absolute;top:10px;right:10px;width:auto;display:flex;align-items:center;gap:8px;box-shadow:0 2px 6px #352a1e26}
 #quickPalette,#openPalette{width:100%;color:var(--pine);border-color:var(--pine)}
 #studio{padding:0;border:0;border-radius:var(--radius);width:100%;height:100dvh;max-width:100%;max-height:100dvh;color:var(--ink);background:var(--white)}
@@ -489,6 +493,11 @@ aside h3{margin:0;font:normal 22px/1.1 var(--title);letter-spacing:-.03em}
    <button id="whole" hidden>← Весь этаж</button>
    <button id="undo" disabled>Отменить</button>
   </div>
+  <details id="reserve" hidden>
+   <summary></summary>
+   <p>Эти предметы не поместились после изменения стен. Открой комнату и выбери предмет, чтобы поставить его или изменить размеры.</p>
+   <div id="storedItems"></div>
+  </details>
   <nav id="departments" aria-label="Разделы каталога">
    <button data-section="walls">Стены</button>
    <button data-section="floors">Пол</button>
@@ -519,7 +528,7 @@ aside h3{margin:0;font:normal 22px/1.1 var(--title);letter-spacing:-.03em}
   </div>
   <div id="overview">
    <div id="rooms"></div>
-   <p>Демонстрационный дом. Выбери помещение на плане или в списке.</p>
+   <p>Выбери помещение на плане или в списке.</p>
   </div>
   <div id="furnishing" hidden>
 
@@ -660,44 +669,43 @@ aside h3{margin:0;font:normal 22px/1.1 var(--title);letter-spacing:-.03em}
   <button id="commit" class="apply" type="submit" form="spec">Поставить в комнату</button>
  </div>
 </dialog>
-<script type="module">// Public starter house. All distances in centimetres.
-function spaces(rows){
- return rows.map(([id,name,parts,center])=>{
-  const size=parts.reduce((sum,[x,z,w,d])=>sum+w*d,0)
-  return {id,name,parts,center,area:(size/10000).toFixed(1).replace('.',','),note:parts.length===1?parts[0].slice(2).join(' × ')+' см':name}
- })
-}
-function exteriorWalls(number){
- return ['top','right','bottom','left'].map((side,i)=>{
-  const horizontal=i%2===0,edge=[-38,690,1172,-38][i]
-  const spans=(number===1?[[[219,261]],[[140,160],[900,140]],[[48,126],[294,103,true],[510,128]],[[130,170],[580,90],[939,120]]]:
-    [[[85,140],[430,150]],[[120,120],[655,80],[965,110]],[[96,145],[445,145]],[[166,110],[485,145]]])[i]
-  const cut=(a,b)=>horizontal?[a,edge,b,38]:[edge,a,38,b]
-  const blocks=[],windows=[]
-  let at=horizontal?-38:0
-  for(const [x,w,door] of spans){
-   blocks.push(cut(at,x-at))
-   if(!door)windows.push(cut(x,w))
-   at=x+w
-  }
-  blocks.push(cut(at,(horizontal?728:1172)-at))
-  return {side,blocks,windows}
- })
-}
-function upperStorey(){
- const rooms=spaces([
-  [7,'Галерея',[[210,370,480,50],[260,420,430,204],[260,624,99,133],[359,624,130,33],[0,757,359,110],[359,767,331,100]],[415,487]],
-  [8,'Мастерская',[[320,0,370,360]],[505,180]],
-  [9,'Спальня',[[350,877,340,295]],[520,1024]],
-  [10,'Детская',[[0,877,340,295]],[170,1024]],
-  [11,'Кабинет',[[0,370,200,377],[200,430,50,317]],[125,550]],
-  [12,'Гостевая',[[0,0,310,360]],[155,180]]
- ])
- const exterior=exteriorWalls(2)
- const partitions=[[310,0,10,360],[0,360,215,10],[305,360,84,10],[479,360,211,10],
- [200,370,10,60],[210,420,50,10],[250,430,10,50],[250,570,10,177],[0,747,260,10],[359,757,331,10],
- [0,867,119,10],[209,867,211,10],[510,867,180,10],[340,877,10,295]]
- const doorways=[[215,360,90,10],[389,360,90,10],[250,480,10,90],[119,867,90,10],[420,867,90,10]]
+<script type="module">function upperStorey(){
+ // Centimetres from the upper left inside corner of the original drawing.
+ // Footprints split at the offsets in the walls. Areas are the printed values.
+ const rooms=[
+  {id:7,name:'Холл',area:'15,2',center:[458,491],
+   parts:[[242,353,448,271],[242,624,117,133],[359,624,130,33],[242,757,118,118]],
+   note:'Холл соединяет пять комнат. Лестница расположена у правой наружной стены.'},
+  {id:8,name:'Комната',area:'16,5',center:[450,171],
+   parts:[[210,0,480,343]],note:'4,80 × 3,43 м. На верхней стене окно шириной 1,50 м.'},
+  {id:9,name:'Спальня',area:'13',center:[527,989],
+   parts:[[370,767,320,405]],note:'3,20 × 4,05 м.'},
+  {id:10,name:'Комната',area:'13,1',center:[162,985],
+   parts:[[0,768,233,117],[0,885,360,287]],note:'Комната с выступом у входа. Ширина вдоль окна 3,60 м, длина левой стены 4,04 м.'},
+  {id:11,name:'Комната',area:'6,6',center:[116,615],
+   parts:[[0,473,232,285]],note:'2,32 × 2,85 м. Дверной проём шириной 80 см выходит в холл.'},
+  {id:12,name:'Комната',area:'9,6',center:[100,232],
+   parts:[[0,0,200,353],[0,353,231,110]],note:'Длина 4,63 м. Ширина у дальней стены 2 м, у входа 2,31 м.'}
+ ]
+
+ // Wall rectangles exclude the openings. The side window is scaled from the scan.
+ const exterior=[
+  {side:'top',blocks:[[-30,-30,300,30],[420,-30,300,30]],windows:[[270,-30,150,30]]},
+  {side:'right',blocks:[[690,0,30,654],[690,734,30,438]],windows:[[690,654,30,80]]},
+  {side:'bottom',blocks:[[-30,1172,150,30],[270,1172,150,30],[570,1172,150,30]],
+   windows:[[120,1172,150,30],[420,1172,150,30]]},
+  {side:'left',blocks:[[-30,0,30,1172]],windows:[]}
+ ]
+ const partitions=[
+  [200,0,10,343],[200,343,71,10],[361,343,329,10],
+  [231,353,11,10],[231,453,11,10],[232,463,10,187],[232,730,10,38],[233,768,9,107],
+  [0,463,232,10],[0,758,232,10],
+  [233,875,23,10],[346,875,14,10],[360,757,330,10],
+  [360,767,10,9],[360,866,10,306]
+ ]
+ const doorways=[[271,343,90,10],[231,363,11,90],[232,650,10,80],[256,875,90,10],[360,776,10,90]]
+ // The 2.71 m hall and 4.05 m bedroom leave 1.33 m clear at the stair.
+ // A descending straight run, turning steps and the visible return.
  const treads=[]
  for(let i=0;i<9;i++){
   const x=359+i*26
@@ -713,23 +721,43 @@ function upperStorey(){
  }
  for(let x=593;x>489;x-=26)treads.push([[x,657],[x-26,657],[x-26,624],[x,624]])
  const stairCut=[[359,657,234,100],[489,624,201,33],[593,657,97,100]]
- return {number:2,rooms,exterior,partitions,doorways,treads,stairCut,area:totalArea(rooms)}
+ return {number:2,rooms,exterior,partitions,doorways,treads,stairCut,area:'74'}
 }
 
-function totalArea(rooms){return rooms.reduce((n,r)=>n+Number(r.area.replace(',','.')),0).toFixed(1).replace('.',',')}
 function groundStorey(){
- const rooms=spaces([
-  [1,'Прихожая',[[245,470,445,70],[245,540,244,114],[245,654,114,97],[245,751,160,421]],[323,883]],
-  [2,'Лестница',[[489,540,201,114],[359,654,331,97]],[550,690]],
-  [3,'Столовая',[[0,790,235,382]],[118,980]],
-  [4,'Ванная',[[0,470,235,310]],[118,625]],
-  [5,'Гостиная',[[0,0,690,460]],[345,230]],
-  [6,'Кухня',[[415,761,275,411]],[553,966]]
- ])
- const exterior=exteriorWalls(1)
- const partitions=[[0,460,310,10],[410,460,280,10],[235,470,10,87],[235,647,10,231],[235,968,10,204],[0,780,235,10],
- [405,751,285,10],[405,761,10,111],[405,962,10,210]]
- const doorways=[[310,460,100,10],[235,557,10,90],[235,878,10,90],[405,872,10,90],[294,1172,103,38]]
+ // Align the stairwell with the upper landing. Outer walls are 38 cm thick.
+ const rooms=[
+  {id:1,name:'Холл',area:'14,7',center:[312,789],
+   parts:[[223,540,266,114],[223,654,136,97],[223,751,199,154],[286,905,136,16],[223,921,199,251]],
+   note:'Вход в дом снизу на плане. Проём шириной 1,03 м.'},
+  {id:2,name:'Лестница',area:'5,5',center:[561,698],
+   parts:[[489,540,201,114],[359,654,331,97]],
+   note:'Поворотная лестница ведёт в холл №7 второго этажа.'},
+  {id:3,name:'Комната',area:'7,9',center:[104,980],
+   parts:[[0,794,209,378]],note:'Два окна, на левой стене и у нижнего края плана.'},
+  {id:4,name:'Комната',area:'5,0',center:[104,660],
+   parts:[[0,540,208,238]],note:'Ширина 2,08 м. Окно 76 см и дверной проём 81 см.'},
+  {id:5,name:'Комната',area:'36,2',center:[345,263],
+   parts:[[0,0,690,525]],note:'6,90 × 5,25 м. Панорамное остекление 2,61 м с дверью в центре. По боковым стенам два окна. Потолок 3,15 м.'},
+  {id:6,name:'Комната',area:'10,2',center:[563,958],
+   parts:[[437,767,253,405]],note:'2,53 × 4,05 м. Окна на правой и нижней стенах.'}
+ ]
+ const exterior=[
+  {side:'top',blocks:[[-38,-38,257,38],[480,-38,248,38]],windows:[[219,-38,261,38]]},
+  {side:'right',blocks:[[690,0,38,289],[690,439,38,432],[690,1021,38,151]],
+   windows:[[690,289,38,150],[690,871,38,150]]},
+  {side:'bottom',blocks:[[-38,1172,103,38],[140,1172,154,38],[397,1172,156,38],[628,1172,100,38]],
+   windows:[[65,1172,75,38],[553,1172,75,38]]},
+  {side:'left',blocks:[[-38,0,38,292],[-38,442,38,215],[-38,733,38,86],[-38,921,38,251]],
+   windows:[[-38,292,38,150],[-38,657,38,76],[-38,819,38,102]]}
+ ]
+ const partitions=[
+  [0,525,280,15],[376,525,314,15],
+  [208,540,15,94],[208,715,15,79],[209,794,14,20],[209,904,14,268],
+  [0,778,208,16],[223,905,63,16],
+  [422,751,268,16],[422,767,15,48],[422,905,15,267]
+ ]
+ const doorways=[[280,525,96,15],[208,634,15,81],[209,814,14,90],[422,815,15,90],[294,1172,103,38]]
  const treads=[]
  for(let x=489;x<593;x+=26)treads.push([[x,540],[x+26,540],[x+26,654],[x,654]])
  const corner=[593,654]
@@ -742,7 +770,10 @@ function groundStorey(){
   treads.push(tread)
  }
  for(let x=593;x>359;x-=26)treads.push([[x,654],[x-26,654],[x-26,751],[x,751]])
- return {number:1,rooms,exterior,partitions,doorways,treads,area:totalArea(rooms)}
+ // On the survey the upper flight is cut diagonally above the first floor.
+ const planTreads=treads.map((step,i)=>i<9?step:step.map(([x,z])=>
+  [x,z===654?751-97*(x-359)/234:z]))
+ return {number:1,rooms,exterior,partitions,doorways,treads,planTreads,area:'79,5'}
 }
 
 const floors=[groundStorey(),upperStorey()]
@@ -768,7 +799,11 @@ for(const floor of floors){
   const adjacent=rects=>room.parts.flatMap(part=>rects.map(rect=>contact(rect,part)).filter(Boolean))
   room.walls=adjacent(walls)
   room.windows=adjacent(windows)
-  room.doors=adjacent(floor.doorways)
+  // A single opening can span two rectangles of the same hall.
+  room.doors=floor.doorways.flatMap(rect=>{
+   const face=room.parts.map(part=>contact(rect,part)).find(Boolean)
+   return face?[{side:face.side,rect}]:[]
+  })
   // Extend the horizontal cuts to the outer faces of adjoining walls.
   room.outline=room.walls.map(({side,rect})=>{
    if(side==='left'||side==='right')return {side,rect}
@@ -1046,13 +1081,13 @@ const accentName=p=>p.type==='bed'?'Покрывало':fabric(p)?'Ткань':n
 
 const $ = id => document.getElementById(id)
 const initial = [
- {id:'bed',name:'Кровать',w:160,d:200,h:55,x:0,z:0,q:0,color:'#648981'},
- {id:'side',name:'Тумбочка',w:40,d:40,h:50,x:0,z:0,q:0,color:'#aa7351'},
- {id:'pc',name:'Компьютерный стол',w:140,d:60,h:75,x:0,z:0,q:0,color:'#465966'},
- {id:'desk',name:'Письменный стол',w:140,d:60,h:75,x:0,z:0,q:0,color:'#b38350'},
- {id:'rack',name:'Вешалка на колёсах',w:90,d:45,h:155,x:0,z:0,q:0,color:'#bd6947'},
- {id:'closet',name:'Шкафчик',w:80,d:50,h:120,x:0,z:0,q:0,color:'#9e6748'},
- {id:'shelf',name:'Стеллаж',w:75,d:30,h:145,x:0,z:0,q:0,color:'#8b795a'}
+ {id:'bed',name:'Кровать',w:160,d:200,h:55,x:120,z:0,q:3,color:'#648981'},
+ {id:'side',name:'Тумбочка',w:40,d:40,h:50,x:280,z:160,q:3,color:'#aa7351'},
+ {id:'pc',name:'Компьютерный стол',w:140,d:60,h:75,x:0,z:205,q:1,color:'#465966'},
+ {id:'desk',name:'Письменный стол',w:140,d:60,h:75,x:0,z:345,q:2,color:'#b38350'},
+ {id:'rack',name:'Вешалка на колёсах',w:90,d:45,h:155,x:275,z:210,q:3,color:'#bd6947'},
+ {id:'closet',name:'Шкафчик',w:80,d:50,h:120,x:270,z:310,q:3,color:'#9e6748'},
+ {id:'shelf',name:'Стеллаж',w:75,d:30,h:145,x:0,z:115,q:1,color:'#8b795a'}
 ]
 const fields=['w','d','h','x','z']
 const storageKey='domiki-guest-v1'
@@ -1065,7 +1100,7 @@ function piece(type,id){
  const source=types.get(type)
  return {wood:'#dfb484',accent:type==='bed'?'#527973':'#314044',...source,type,id}
 }
-const originals=()=>[['bed',134,10,3],['side',286,178,0],['desk',10,232,2],['office',44,162,2],['shelf',0,50,1]].map(([type,x,z,q])=>({...piece(type,type),x,z,q}))
+const originals=()=>initial.map(p=>piece(p.id,p.id))
 const validColor=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)
 function paintOf(p){
  return noWood(p)||fabric(p)||p.family===4?p.accent:p.wood
@@ -1100,8 +1135,20 @@ function problem(room,p,arr,restoring=false){
  }
  return ''
 }
+function readPiece(record,ids){
+ if(!/^[a-zA-Z0-9_-]{1,60}$/.test(record?.id))return
+ const type=record?.type??record?.id
+ if(type==='door'||!types.has(type)||typeof record.id!=='string'||ids.has(record.id))return
+ const p=piece(type,record.id)
+ if(record.solid===true)p.solid=true
+ for(const field of [...fields,'q'])if(Number.isInteger(record[field]))p[field]=record[field]
+ for(const field of ['wood','accent'])if(validColor(record[field]))p[field]=record[field]
+ if(p.w<20||p.w>1172||p.d<20||p.d>1172||p.h<20||p.h>325||p.q<0||p.q>3)return
+ ids.add(p.id)
+ return p
+}
 function loadHouse(saved){
- const state={doors:{}}
+ const state={doors:{},reserve:[]}
  if(arguments.length===0)try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
  const ids=new Set()
  for(const room of allRooms){
@@ -1109,21 +1156,26 @@ function loadHouse(saved){
   const records=data?.items
   const items=[]
   if(Array.isArray(records)&&room.id!==2){
+   // Keep items that still fit in place before relocating displaced ones.
+   const displaced=[]
    for(const record of records.slice(0,100)){
-    if(!/^[a-zA-Z0-9_-]{1,60}$/.test(record?.id))continue
-    const type=record?.type??record?.id
-    if(type==='door'||!types.has(type)||typeof record.id!=='string'||ids.has(record.id))continue
-    const p=piece(type,record.id)
-    if(record.solid===true)p.solid=true
-    for(const field of [...fields,'q'])if(Number.isInteger(record[field]))p[field]=record[field]
-    for(const field of ['wood','accent'])if(validColor(record[field]))p[field]=record[field]
-    if(p.w<20||p.d<20||p.h<20||p.h>325||p.q<0||p.q>3||problem(room,p,items,true))continue
-    items.push(p)
-    ids.add(p.id)
+    const p=readPiece(record,ids)
+    if(p)(problem(room,p,items,true)?displaced:items).push(p)
+   }
+   for(const p of displaced){
+    const b=bounds(p)
+    const near={...p,x:Math.max(0,Math.min(p.x,room.width-b.width)),z:Math.max(0,Math.min(p.z,room.depth-b.depth))}
+    const next=problem(room,near,items)?locate(p,room,items):near
+    if(next)items.push(next)
+    else state.reserve.push(p)
    }
   }else if(room.id===9)items.push(...originals())
   state[room.id]={items,wall:validColor(data?.wall)?data.wall:defaultWall,
    floor:validColor(data?.floor)?data.floor:defaultFloor}
+ }
+ if(Array.isArray(saved?.reserve))for(const record of saved.reserve.slice(0,1100)){
+  const p=readPiece(record,ids)
+  if(p)state.reserve.push(p)
  }
  for(const s of slots){
   const record=saved?.doors?.[s.id]
@@ -1153,6 +1205,16 @@ function remember(snapshot=structuredClone(house)){
  $('undo').disabled=false
 }
 function refreshList(){
+ const reserve=$('reserve')
+ reserve.hidden=!!visit||!house.reserve.length
+ reserve.querySelector('summary').textContent='В запасе · '+house.reserve.length
+ $('storedItems').replaceChildren()
+ if(!reserve.hidden&&activeRoom&&activeRoom.id!==2)for(const item of house.reserve){
+  const button=document.createElement('button')
+  button.textContent=item.name+' · '+item.w+' × '+item.d+' × '+item.h+' см'
+  button.onclick=()=>openStudio(true,false,item.type,item)
+  $('storedItems').append(button)
+ }
  const list=$('list')
  list.replaceChildren()
  for(const p of contents()){
@@ -1227,27 +1289,27 @@ function update(next,record=true){
  return true
 }
 // A free rectangle can be slid to a boundary or a neighbour on either axis.
-function locate(p){
+function locate(p,room=activeRoom,items=house[room.id].items){
  const xs=new Set([0]),zs=new Set([0])
- if(activeRoom.id===5){xs.add(393);zs.add(36)}
- for(const [x,z,w,d] of activeRoom.parts){
-  xs.add(x-activeRoom.x)
-  zs.add(z-activeRoom.z)
+ if(room.id===5){xs.add(393);zs.add(36)}
+ for(const [x,z,w,d] of room.parts){
+  xs.add(x-room.x)
+  zs.add(z-room.z)
  }
- for(const item of house[activeRoom.id].items){
+ for(const item of items){
   const b=bounds(item)
   xs.add(b.x+b.width)
   zs.add(b.z+b.depth)
  }
- for(const {rect:[x,z,w,d]} of activeRoom.doors){
-  xs.add(x+w-activeRoom.x+1)
-  zs.add(z+d-activeRoom.z+1)
+ for(const {rect:[x,z,w,d]} of room.doors){
+  xs.add(x+w-room.x+1)
+  zs.add(z+d-room.z+1)
  }
  for(const q of [p.q,(p.q+1)%4]){
   const b=bounds({...p,q})
   const candidates=[...xs].flatMap(x=>[...zs].map(z=>({...p,x,z,q})))
-  candidates.unshift({...p,x:Math.floor((activeRoom.width-b.width)/2),z:Math.floor((activeRoom.depth-b.depth)/2),q})
-  const free=candidates.find(a=>!problem(activeRoom,a,house[activeRoom.id].items))
+  candidates.unshift({...p,x:Math.floor((room.width-b.width)/2),z:Math.floor((room.depth-b.depth)/2),q})
+  const free=candidates.find(a=>!problem(room,a,items))
   if(free)return free
  }
 }
@@ -1271,7 +1333,7 @@ $('undo').onclick=()=>{
 }
 $('reset').onclick=()=>{
  remember()
- house[activeRoom.id].items=originals()
+ house[activeRoom.id].items=originals().map(p=>({...p,id:crypto.randomUUID()}))
  changed(null)
 }
 for(const k of fields){
@@ -1392,7 +1454,8 @@ function drawPlan(){
  if(!activeRoom||activeRoom.id===2){
   ctx.strokeStyle='#65513b'
   ctx.lineWidth=2
-  for(const [i,tread] of floor.treads.entries()){
+  if(floor.number===1)fill([359,654,234,97],house[1].floor)
+  for(const [i,tread] of (floor.planTreads||floor.treads).entries()){
    ctx.beginPath()
    for(const [x,z] of tread)ctx.lineTo(x,z)
    ctx.closePath()
@@ -1422,6 +1485,10 @@ function drawPlan(){
  label(region.width+' см',region.width/2,-38-18/scale)
  label(region.depth+' см',region.width+38+18/scale,region.depth/2,-Math.PI/2)
 
+ if(region.id===9){
+  label('Вход 90',-28/scale,54,-Math.PI/2)
+  label('Окно 150',125,435+20/scale)
+ }
  const items=house[activeRoom.id].items
  items.forEach((p,i)=>{
   const {x,z,width:w,depth:d}=bounds(p)
@@ -3005,8 +3072,8 @@ function makeScene(T){
  function setCamera(){
   const region=frame()
   const angles={1:-.3,2:-.7,9:.56}
-  angle=activeRoom ? (angles[activeRoom.id]??.43) : -.68
-  tilt=activeRoom ? 1.02 : 1.17
+  angle=activeRoom ? (angles[activeRoom.id]??.43) : 0
+  tilt=activeRoom ? 1.02 : 1.21
   if(activeRoom?.id===9)tilt=.87
   target.set(region.x+region.width/2,activeRoom?.id===2?155:98,region.z+region.depth/2)
   const radius=activeRoom?Math.max(region.width,region.depth)*.8+100:840
@@ -3500,10 +3567,10 @@ function noSpace(){
  $('studioError').textContent='Нет свободного места для такого размера. Уменьши ширину или глубину.'
  if($('spec').hidden)palette(false)
 }
-function openStudio(create,colors=false,type){
+function openStudio(create,colors=false,type,stored=null){
  if(visit||drag||studio.open||(!create&&!current()))return
  isNew=create
- draft=create?{...piece(type,crypto.randomUUID()),q:0}:{...current()}
+ draft=stored?{...stored}:create?{...piece(type,crypto.randomUUID()),q:0}:{...current()}
  const rack=noWood(draft),bed=draft.type==='bed',door=draft.type==='door'
  if(door&&!configureDoor()){showShelf('placed');return}
  $('slotLabel').hidden=!door
@@ -3568,7 +3635,10 @@ $('spec').onsubmit=e=>{
  if(door){
   if(!isNew)delete house.doors[current().slot]
   house.doors[next.slot]=next
- }else if(isNew)house[activeRoom.id].items.push(next)
+ }else if(isNew){
+  house.reserve=house.reserve.filter(p=>p.id!==next.id)
+  house[activeRoom.id].items.push(next)
+ }
  else Object.assign(current(),next)
  changed(next.id)
  if(innerWidth<940)view.scrollIntoView({block:'start'})
@@ -3692,9 +3762,9 @@ function spawnWalk(level,room){
  if(!room)room=hall
  const starts={
   1:[349,1100,328,540],2:[432,595,630,595],
-  3:[188,921,80,1130],4:[185,600,22,650],5:[351,407,350,10],6:[466,916,610,1100],
-  7:[330,504,620,510],8:[434,300,558,34],9:[465,921,537,1080],
-  10:[163,929,103,1120],11:[185,523,25,516],12:[261,320,73,55]
+  3:[167,857,80,1130],4:[167,668,22,650],5:[330,470,350,10],6:[472,853,610,1100],
+  7:[304,401,395,742],8:[314,292,558,34],9:[408,814,528,1014],
+  10:[300,925,103,1120],11:[185,684,25,516],12:[181,401,73,55]
  }
  const [sx,sz,tx,tz]=starts[room.id]
  if(room.id===2)room=hall
@@ -3748,7 +3818,7 @@ function drawMap(){
  }
  c.strokeStyle='#917657'
  c.lineWidth=6
- for(const tread of f.treads){
+ for(const tread of f.planTreads||f.treads){
   c.beginPath()
   for(const [x,z] of tread)c.lineTo(x,z)
   c.closePath()
@@ -4265,7 +4335,7 @@ function loadPlan(plan){
 }
 function compactPlan(){
  const state=structuredClone(house)
- for(const room of allRooms)for(const p of state[room.id].items){
+ for(const p of [...state.reserve,...allRooms.flatMap(room=>state[room.id].items)]){
   for(const field of ['name','family','color'])delete p[field]
  }
  return JSON.stringify(state)
@@ -4550,13 +4620,30 @@ function returnHome(note=''){
  $('saving').textContent=note
 }
 $('returnHome').onclick=()=>returnHome()
-function fitsRoom(room,items){
- const accepted=[]
- for(const piece of items){
-  if(problem(room,piece,accepted))return false
-  accepted.push(piece)
+function fitArrangement(room,items){
+ // Preserve distances and orientations. Try the original position, then
+ // slide the group inside the room or past the edge of a doorway.
+ if(!items.length)return []
+ const boxes=items.map(bounds)
+ const left=Math.min(...boxes.map(p=>p.x)),top=Math.min(...boxes.map(p=>p.z))
+ const right=Math.max(...boxes.map(p=>p.x+p.width)),bottom=Math.max(...boxes.map(p=>p.z+p.depth))
+ if(right-left>room.width||bottom-top>room.depth)return null
+ const xs=new Set([0,-left,room.width-right]),zs=new Set([0,-top,room.depth-bottom])
+ for(const [x,z,w,d] of room.parts){
+  xs.add(x-room.x-left).add(x+w-room.x-right)
+  zs.add(z-room.z-top).add(z+d-room.z-bottom)
  }
- return true
+ for(const {rect:[x,z,w,d]} of room.doors){
+  if(w>d)zs.add(z<room.z?1-top:room.depth-bottom-1)
+  else xs.add(x<room.x?1-left:room.width-right-1)
+ }
+ if(room.id===5)zs.add(36-top)
+ const offsets=[...xs].flatMap(x=>[...zs].map(z=>({x,z,dist:x*x+z*z})))
+ for(const {x,z} of offsets.sort((a,b)=>a.dist-b.dist)){
+  const moved=items.map(p=>({...p,x:p.x+x,z:p.z+z}))
+  if(moved.every(p=>!problem(room,p,[])))return moved
+ }
+ return null
 }
 $('copySpace').onclick=()=>{
  if(!visit||!activeRoom)return
@@ -4566,19 +4653,21 @@ $('copySpace').onclick=()=>{
  const target=$('copyTarget')
  target.replaceChildren()
  for(const room of allRooms){
-  if(room.id===2||!fitsRoom(room,source.items))continue
+  if(room.id===2||!fitArrangement(room,source.items))continue
   target.add(new Option((room.id>6?'2':'1')+' этаж · '+room.name+' №'+room.id+' · '+visit.own[room.id].items.length+' шт.',room.id))
  }
  target.value=activeRoom.id
  if(!target.value)target.selectedIndex=0
  $('pasteSpace').disabled=!target.value
- message('В списке только комнаты, куда помещается вся расстановка.')
+ message('Если у стены есть проём, мебель может сдвинуться вместе. Расстояния между предметами сохранятся.')
 }
 $('pasteSpace').onclick=()=>{
  if(!visit||!activeRoom)return
  const room=allRooms.find(r=>r.id===Number($('copyTarget').value))
  const copy=structuredClone(house[activeRoom.id])
- if(!room||!fitsRoom(room,copy.items))return
+ if(!room)return
+ copy.items=fitArrangement(room,copy.items)
+ if(!copy.items)return
  for(const item of copy.items)item.id=crypto.randomUUID()
  returnHome()
  openView(floors[room.id>6?1:0],room)

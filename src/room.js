@@ -1,12 +1,12 @@
 const $ = id => document.getElementById(id)
 const initial = [
- {id:'bed',name:'Кровать',w:160,d:200,h:55,x:0,z:0,q:0,color:'#648981'},
- {id:'side',name:'Тумбочка',w:40,d:40,h:50,x:0,z:0,q:0,color:'#aa7351'},
- {id:'pc',name:'Компьютерный стол',w:140,d:60,h:75,x:0,z:0,q:0,color:'#465966'},
- {id:'desk',name:'Письменный стол',w:140,d:60,h:75,x:0,z:0,q:0,color:'#b38350'},
- {id:'rack',name:'Вешалка на колёсах',w:90,d:45,h:155,x:0,z:0,q:0,color:'#bd6947'},
- {id:'closet',name:'Шкафчик',w:80,d:50,h:120,x:0,z:0,q:0,color:'#9e6748'},
- {id:'shelf',name:'Стеллаж',w:75,d:30,h:145,x:0,z:0,q:0,color:'#8b795a'}
+ {id:'bed',name:'Кровать',w:160,d:200,h:55,x:120,z:0,q:3,color:'#648981'},
+ {id:'side',name:'Тумбочка',w:40,d:40,h:50,x:280,z:160,q:3,color:'#aa7351'},
+ {id:'pc',name:'Компьютерный стол',w:140,d:60,h:75,x:0,z:205,q:1,color:'#465966'},
+ {id:'desk',name:'Письменный стол',w:140,d:60,h:75,x:0,z:345,q:2,color:'#b38350'},
+ {id:'rack',name:'Вешалка на колёсах',w:90,d:45,h:155,x:275,z:210,q:3,color:'#bd6947'},
+ {id:'closet',name:'Шкафчик',w:80,d:50,h:120,x:270,z:310,q:3,color:'#9e6748'},
+ {id:'shelf',name:'Стеллаж',w:75,d:30,h:145,x:0,z:115,q:1,color:'#8b795a'}
 ]
 const fields=['w','d','h','x','z']
 const storageKey='domiki-guest-v1'
@@ -19,7 +19,7 @@ function piece(type,id){
  const source=types.get(type)
  return {wood:'#dfb484',accent:type==='bed'?'#527973':'#314044',...source,type,id}
 }
-const originals=()=>[['bed',134,10,3],['side',286,178,0],['desk',10,232,2],['office',44,162,2],['shelf',0,50,1]].map(([type,x,z,q])=>({...piece(type,type),x,z,q}))
+const originals=()=>initial.map(p=>piece(p.id,p.id))
 const validColor=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)
 function paintOf(p){
  return noWood(p)||fabric(p)||p.family===4?p.accent:p.wood
@@ -54,8 +54,20 @@ function problem(room,p,arr,restoring=false){
  }
  return ''
 }
+function readPiece(record,ids){
+ if(!/^[a-zA-Z0-9_-]{1,60}$/.test(record?.id))return
+ const type=record?.type??record?.id
+ if(type==='door'||!types.has(type)||typeof record.id!=='string'||ids.has(record.id))return
+ const p=piece(type,record.id)
+ if(record.solid===true)p.solid=true
+ for(const field of [...fields,'q'])if(Number.isInteger(record[field]))p[field]=record[field]
+ for(const field of ['wood','accent'])if(validColor(record[field]))p[field]=record[field]
+ if(p.w<20||p.w>1172||p.d<20||p.d>1172||p.h<20||p.h>325||p.q<0||p.q>3)return
+ ids.add(p.id)
+ return p
+}
 function loadHouse(saved){
- const state={doors:{}}
+ const state={doors:{},reserve:[]}
  if(arguments.length===0)try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
  const ids=new Set()
  for(const room of allRooms){
@@ -63,21 +75,26 @@ function loadHouse(saved){
   const records=data?.items
   const items=[]
   if(Array.isArray(records)&&room.id!==2){
+   // Keep items that still fit in place before relocating displaced ones.
+   const displaced=[]
    for(const record of records.slice(0,100)){
-    if(!/^[a-zA-Z0-9_-]{1,60}$/.test(record?.id))continue
-    const type=record?.type??record?.id
-    if(type==='door'||!types.has(type)||typeof record.id!=='string'||ids.has(record.id))continue
-    const p=piece(type,record.id)
-    if(record.solid===true)p.solid=true
-    for(const field of [...fields,'q'])if(Number.isInteger(record[field]))p[field]=record[field]
-    for(const field of ['wood','accent'])if(validColor(record[field]))p[field]=record[field]
-    if(p.w<20||p.d<20||p.h<20||p.h>325||p.q<0||p.q>3||problem(room,p,items,true))continue
-    items.push(p)
-    ids.add(p.id)
+    const p=readPiece(record,ids)
+    if(p)(problem(room,p,items,true)?displaced:items).push(p)
+   }
+   for(const p of displaced){
+    const b=bounds(p)
+    const near={...p,x:Math.max(0,Math.min(p.x,room.width-b.width)),z:Math.max(0,Math.min(p.z,room.depth-b.depth))}
+    const next=problem(room,near,items)?locate(p,room,items):near
+    if(next)items.push(next)
+    else state.reserve.push(p)
    }
   }else if(room.id===9)items.push(...originals())
   state[room.id]={items,wall:validColor(data?.wall)?data.wall:defaultWall,
    floor:validColor(data?.floor)?data.floor:defaultFloor}
+ }
+ if(Array.isArray(saved?.reserve))for(const record of saved.reserve.slice(0,1100)){
+  const p=readPiece(record,ids)
+  if(p)state.reserve.push(p)
  }
  for(const s of slots){
   const record=saved?.doors?.[s.id]
@@ -107,6 +124,16 @@ function remember(snapshot=structuredClone(house)){
  $('undo').disabled=false
 }
 function refreshList(){
+ const reserve=$('reserve')
+ reserve.hidden=!!visit||!house.reserve.length
+ reserve.querySelector('summary').textContent='В запасе · '+house.reserve.length
+ $('storedItems').replaceChildren()
+ if(!reserve.hidden&&activeRoom&&activeRoom.id!==2)for(const item of house.reserve){
+  const button=document.createElement('button')
+  button.textContent=item.name+' · '+item.w+' × '+item.d+' × '+item.h+' см'
+  button.onclick=()=>openStudio(true,false,item.type,item)
+  $('storedItems').append(button)
+ }
  const list=$('list')
  list.replaceChildren()
  for(const p of contents()){
@@ -181,27 +208,27 @@ function update(next,record=true){
  return true
 }
 // A free rectangle can be slid to a boundary or a neighbour on either axis.
-function locate(p){
+function locate(p,room=activeRoom,items=house[room.id].items){
  const xs=new Set([0]),zs=new Set([0])
- if(activeRoom.id===5){xs.add(393);zs.add(36)}
- for(const [x,z,w,d] of activeRoom.parts){
-  xs.add(x-activeRoom.x)
-  zs.add(z-activeRoom.z)
+ if(room.id===5){xs.add(393);zs.add(36)}
+ for(const [x,z,w,d] of room.parts){
+  xs.add(x-room.x)
+  zs.add(z-room.z)
  }
- for(const item of house[activeRoom.id].items){
+ for(const item of items){
   const b=bounds(item)
   xs.add(b.x+b.width)
   zs.add(b.z+b.depth)
  }
- for(const {rect:[x,z,w,d]} of activeRoom.doors){
-  xs.add(x+w-activeRoom.x+1)
-  zs.add(z+d-activeRoom.z+1)
+ for(const {rect:[x,z,w,d]} of room.doors){
+  xs.add(x+w-room.x+1)
+  zs.add(z+d-room.z+1)
  }
  for(const q of [p.q,(p.q+1)%4]){
   const b=bounds({...p,q})
   const candidates=[...xs].flatMap(x=>[...zs].map(z=>({...p,x,z,q})))
-  candidates.unshift({...p,x:Math.floor((activeRoom.width-b.width)/2),z:Math.floor((activeRoom.depth-b.depth)/2),q})
-  const free=candidates.find(a=>!problem(activeRoom,a,house[activeRoom.id].items))
+  candidates.unshift({...p,x:Math.floor((room.width-b.width)/2),z:Math.floor((room.depth-b.depth)/2),q})
+  const free=candidates.find(a=>!problem(room,a,items))
   if(free)return free
  }
 }
@@ -225,7 +252,7 @@ $('undo').onclick=()=>{
 }
 $('reset').onclick=()=>{
  remember()
- house[activeRoom.id].items=originals()
+ house[activeRoom.id].items=originals().map(p=>({...p,id:crypto.randomUUID()}))
  changed(null)
 }
 for(const k of fields){
@@ -346,7 +373,8 @@ function drawPlan(){
  if(!activeRoom||activeRoom.id===2){
   ctx.strokeStyle='#65513b'
   ctx.lineWidth=2
-  for(const [i,tread] of floor.treads.entries()){
+  if(floor.number===1)fill([359,654,234,97],house[1].floor)
+  for(const [i,tread] of (floor.planTreads||floor.treads).entries()){
    ctx.beginPath()
    for(const [x,z] of tread)ctx.lineTo(x,z)
    ctx.closePath()
@@ -376,6 +404,10 @@ function drawPlan(){
  label(region.width+' см',region.width/2,-38-18/scale)
  label(region.depth+' см',region.width+38+18/scale,region.depth/2,-Math.PI/2)
 
+ if(region.id===9){
+  label('Вход 90',-28/scale,54,-Math.PI/2)
+  label('Окно 150',125,435+20/scale)
+ }
  const items=house[activeRoom.id].items
  items.forEach((p,i)=>{
   const {x,z,width:w,depth:d}=bounds(p)
