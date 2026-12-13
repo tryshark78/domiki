@@ -16,6 +16,10 @@ function makeStorey(T,scene,box,material,tourFloor=null){
  for(const room of rooms){
   for(const [x,z,width,depth] of room.parts){
    slab(level,[x,z,width,depth],-15,14,tourFloor?'#fffaf1':'#846346')
+   if(house[room.id].floorFinish){
+    slab(level,[x,z,width,depth],-1,1,surfaceKey(room,'floor'))
+    continue
+   }
    for(let left=x,i=0;left<x+width;left+=16,i++){
     const w=Math.min(16,x+width-left)
     for(let top=z,j=0;top<z+depth;j++){
@@ -109,8 +113,8 @@ function makeStorey(T,scene,box,material,tourFloor=null){
   }
  }
  if(single){
-  for(const face of single.outline)addWall(face.rect,face.side,'wall:'+single.id,false)
-  for(const face of single.windows)addWall(face.rect,face.side,'wall:'+single.id,true)
+  for(const face of single.outline)addWall(face.rect,face.side,surfaceKey(single,'wall','wall:'+single.id),false)
+  for(const face of single.windows)addWall(face.rect,face.side,surfaceKey(single,'wall','wall:'+single.id),true)
  }else{
   // Use one solid partition, with independent finishes on opposite sides.
   for(const rect of storey.partitions){
@@ -127,7 +131,7 @@ function makeStorey(T,scene,box,material,tourFloor=null){
    if(tourFloor){
     for(const {rect:[x,z,w,d],side} of room.doors){
      const surface={top:[x,z+d,w,.25],bottom:[x,z-.25,w,.25],left:[x+w,z,.25,d],right:[x-.25,z,.25,d]}[side]
-     slab(level,surface,213,ceiling-213,'wall:'+room.id)
+     slab(level,surface,213,ceiling-213,surfaceKey(room,'wall','wall:'+room.id))
     }
    }
    for(const face of [...room.walls,...room.windows]){
@@ -137,11 +141,11 @@ function makeStorey(T,scene,box,material,tourFloor=null){
     const surface={top:[x,z+d,w,.25],bottom:[x,z-.25,w,.25],left:[x+w,z,.25,d],right:[x-.25,z,.25,d]}[side]
     const height=tourFloor?(window?82:ceiling):outer?(window?82:202):93
     if(isPanorama(face.rect)){
-     if(tourFloor)slab(level,surface,204,ceiling-204,'wall:'+room.id)
+     if(tourFloor)slab(level,surface,204,ceiling-204,surfaceKey(room,'wall','wall:'+room.id))
      continue
     }
-    const skin=slab(level,surface,0,height,'wall:'+room.id)
-    if(tourFloor&&window)slab(level,surface,204,ceiling-204,'wall:'+room.id)
+    const skin=slab(level,surface,0,height,surfaceKey(room,'wall','wall:'+room.id))
+    if(tourFloor&&window)slab(level,surface,204,ceiling-204,surfaceKey(room,'wall','wall:'+room.id))
     if(outer)sides.push({side,high:skin})
    }
   }

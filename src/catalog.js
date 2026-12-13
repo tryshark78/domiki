@@ -3,10 +3,6 @@ const originalsByFamily=[['pc','desk'],[],['closet','rack','side','shelf'],['bed
 const families=collections.map(([name,cover,rows],i)=>({
  name,cover,ids:[...rows.map(row=>row[0]),...(originalsByFamily[i]||[])]
 }))
-const future={
- walls:['Обои','Стеновые панели','Полки','Плитка','Декоративная штукатурка','Молдинги'],
- floors:['Плитка','Ламинат','Паркет','Кварцвинил','Ковролин','Плинтусы']
-}
 const departmentButtons=[...$('departments').children]
 let shelf,category=null
 function showShelf(next){
@@ -25,12 +21,7 @@ function showShelf(next){
  if(!browse&&!placed&&!edit){
   $('wallPaint').parentElement.hidden=next!=='walls'
   $('floorPaint').parentElement.hidden=next!=='floors'
-  $('future').replaceChildren(...future[next].map(label=>{
-   const button=document.createElement('button')
-   button.disabled=true
-   button.textContent=label
-   return button
-  }))
+  refreshSurfaces(next==='walls'?'wall':'floor')
  }
  if(activeRoom?.id===2){
   $('browse').hidden=true

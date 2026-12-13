@@ -25,6 +25,30 @@ function makeScene(T){
  brush.fillStyle='white'
  brush.fillRect(0,0,1,1)
  const solidMap=new T.CanvasTexture(plain)
+ const surfaceMaps=new Map()
+ function surfaceMap(id){
+  if(surfaceMaps.has(id))return surfaceMaps.get(id)
+  const swatch=document.createElement('canvas')
+  const finish=surfaceById.get(id)
+  swatch.width=512
+  swatch.height=finish.group==='Плитка'?256:768
+  const ctx=swatch.getContext('2d')
+  ctx.fillStyle=finish.color
+  ctx.fillRect(0,0,swatch.width,swatch.height)
+  const map=new T.CanvasTexture(swatch)
+  map.wrapS=finish.group==='Плитка'?T.MirroredRepeatWrapping:T.RepeatWrapping
+  map.wrapT=T.RepeatWrapping
+  map.colorSpace=T.SRGBColorSpace
+  surfaceMaps.set(id,map)
+  const image=new Image()
+  image.onload=()=>{
+   ctx.drawImage(image,0,0,swatch.width,swatch.height)
+   map.needsUpdate=true
+   render()
+  }
+  image.src=surfaceImages[id]
+  return map
+ }
  function material(key){
   if(materials.has(key))return materials.get(key)
   if(key==='glass'){
@@ -49,6 +73,12 @@ function makeScene(T){
    return skyMaterial
   }
   const [field,id,factor]=key.split(':')
+  if(field==='cover'){
+   const tile=surfaceById.get(id).group==='Плитка'
+   const finish=new T.MeshStandardMaterial({map:surfaceMap(id),color:id==='graphite'?'#bfbfbf':id==='pearl'?'#f2f2f2':'#dfdfdf',roughness:tile?.67:.96})
+   materials.set(key,finish)
+   return finish
+  }
   const mat=new T.MeshStandardMaterial({color:id?'#ffffff':key,roughness:.85})
   if(field==='wood'||field==='floor')mat.map=texture
   if(id)tints.set(key,{field,id,factor:Number(factor||1),mat})
@@ -73,6 +103,20 @@ function makeScene(T){
   return part
  }
  function box(parent,x,y,z,w,h,d,color,r=0){
+  if(color.startsWith('cover:')){
+   const [,id]=color.split(':')
+   const finish=surfaceById.get(id)
+   const geometry=new T.BoxGeometry(w,h,d)
+   const {position,normal,uv}=geometry.attributes
+   // Project in room centimetres so that joints line up across adjacent faces and floor pieces.
+   for(let index=0;index<position.count;index++){
+    const px=x+position.getX(index),py=y+position.getY(index),pz=z+position.getZ(index)
+    const horizontal=Math.abs(normal.getY(index))>.5
+    const along=Math.abs(normal.getX(index))>.5?pz:px
+    uv.setXY(index,along/finish.w,(horizontal?-pz:py)/finish.h)
+   }
+   return mesh(parent,geometry,x,y,z,color)
+  }
   if(!r){
    const part=mesh(parent,cube,x,y,z,color)
    part.scale.set(w,h,d)
@@ -220,13 +264,13 @@ function makeScene(T){
   eyes.rotation.set(pitch,-heading,0,'YXZ')
   renderer.render(scene,eyes)
  }
- function setView(){
+ function setView(resetCamera=true){
   upperCasters=[]
   renderer.shadowMap.autoUpdate=true
   if(renderer.getPixelRatio()!==Math.min(2,devicePixelRatio))renderer.setPixelRatio(Math.min(2,devicePixelRatio))
   if(architecture)dispose(architecture.level)
   architecture=makeStorey(T,scene,box,material)
-  setCamera()
+  if(resetCamera)setCamera()
   rebuild()
  }
  function draw(){

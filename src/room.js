@@ -101,6 +101,10 @@ function loadHouse(saved){
   }else if(room.id===9)items.push(...originals())
   state[room.id]={items,wall:validColor(data?.wall)?data.wall:defaultWall,
    floor:validColor(data?.floor)?data.floor:defaultFloor}
+  for(const key of ['wall','floor']){
+   const id=validSurface(data?.[key+'Finish'],key)
+   if(id)state[room.id][key+'Finish']=id
+  }
  }
  if(Array.isArray(saved?.reserve))for(const record of saved.reserve.slice(0,1100)){
   const p=readPiece(record,ids)
@@ -266,7 +270,9 @@ $('undo').onclick=()=>{
  if(visit||!historyStack.length||drag)return
  const last=historyStack.pop()
  house=last.snapshot
+ const section=shelf
  openView(last.floor,last.room)
+ if(section==='walls'||section==='floors')showShelf(section)
  save()
 }
 $('reset').onclick=()=>{
@@ -319,9 +325,19 @@ for(const key of ['wood','accent','wall','floor']){
  let before
  function applyColor(){
   const targets=['wood','accent'].includes(key)?[current()]:shownRooms().map(room=>house[room.id])
-  if(visit||!targets[0]||targets.every(t=>t[key]===input.value))return
+  const switchSurface=targets.some(t=>t?.[key+'Finish'])
+  if(visit||!targets[0]||(!switchSurface&&targets.every(t=>t[key]===input.value)))return
   if(!before)before=structuredClone(house)
-  for(const target of targets)target[key]=input.value
+  for(const target of targets){
+   target[key]=input.value
+   delete target[key+'Finish']
+  }
+  if(switchSurface){
+   sceneView?.setView(false)
+   refreshSurfaces(key)
+   mode(plan)
+   return
+  }
   if(selected)$('list').children[contents().indexOf(current())].style.setProperty('--color',paintOf(current()))
   render()
  }
@@ -359,8 +375,9 @@ function drawPlan(){
  for(const room of shownRooms()){
   const paint=house[room.id]
   for(const part of room.parts){
-   fill(part,paint.floor)
-   if(activeRoom){
+   fill(part,surfaceColor(room,'floor'))
+   if(paint.floorFinish)drawFloorFinish(ctx,part,paint.floorFinish)
+   else if(activeRoom){
     ctx.save()
     ctx.beginPath()
     ctx.rect(...part)
@@ -373,7 +390,7 @@ function drawPlan(){
   for(const {rect} of activeRoom?room.outline:room.walls){
    fill(rect,'#334640')
    const [x,z,w,d]=rect
-   if(w>4&&d>4)fill([x+2,z+2,w-4,d-4],paint.wall)
+   if(w>4&&d>4)fill([x+2,z+2,w-4,d-4],surfaceColor(room,'wall'))
   }
   for(const {rect} of room.windows){
    fill(rect,'#6fa4b7')
@@ -478,7 +495,7 @@ function mode(flat){
  $('numbers').hidden=!!activeRoom
  $('markers').hidden=!!activeRoom||(!plan&&!showNumbers)
  if(activeRoom){
-  $('guide').textContent=plan?'Клетка 10 см. Размеры указаны в сантиметрах.':'Тяни фон для вращения, мебель — для перестановки.'
+  $('guide').textContent=plan?(house[activeRoom.id].floorFinish?'Швы плитки показаны в масштабе. Размеры указаны в сантиметрах.':'Клетка 10 см. Размеры указаны в сантиметрах.'):'Тяни фон для вращения, мебель — для перестановки.'
   if(activeRoom.id===2)$('guide').textContent='Лестница соединяет холлы №1 и №7.'
  }else{
   $('guide').textContent=plan?'Нажми на комнату, чтобы открыть её.':'Тяни модель для вращения. Нажми на комнату для редактирования.'
