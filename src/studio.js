@@ -150,20 +150,23 @@ for(const key of ['wood','accent']){
 }
 function readSize(){
  if(draft.type==='door')return true
- const inputs=dims.map(k=>$('s'+k))
- if(inputs.some(el=>!el.validity.valid)){
-  $('studioError').textContent='Введи целые размеры от 20 см. Высота до 325 см, ширина и глубина до 1172 см.'
+ let next=readDimensions(draft,'s')
+ if(!next){
+  $('studioError').textContent='Проверь размеры и допустимый диапазон значений.'
   $('findPlace').hidden=true
   return false
  }
- for(const k of dims)draft[k]=$('s'+k).valueAsNumber
+ if(!isNew&&mounted(next)){
+  next=wallPlace(next,activeRoom,house[activeRoom.id].items,footprint(draft),draft.q)||next
+ }
+ draft=next
  const issue=isNew?'':problem(activeRoom,draft,house[activeRoom.id].items)
  $('studioError').textContent=issue
  $('findPlace').hidden=!issue
  syncSample()
  return true
 }
-for(const k of dims)$('s'+k).oninput=readSize
+for(const k of [...dims,'lift','diagonal'])$('s'+k).oninput=readSize
 $('findPlace').onclick=()=>{
  const next=locate(draft)
  if(!next){noSpace();return}
@@ -172,7 +175,7 @@ $('findPlace').onclick=()=>{
  readSize()
 }
 function noSpace(){
- $('studioError').textContent='Нет свободного места для такого размера. Уменьши ширину или глубину.'
+ $('studioError').textContent='Нет свободного места для такого размера. Проверь габариты и высоту от пола.'
  if($('spec').hidden)palette(false)
 }
 function openStudio(create,colors=false,type,stored=null){
@@ -195,11 +198,11 @@ function openStudio(create,colors=false,type,stored=null){
  $('woodTab').hidden=rack
  $('bedNote').hidden=!bed
  $('otherTab').textContent=$('surface').textContent=accentName(draft)
- $('placement').textContent=door?'Размеры подогнаны под проём. В режиме «От лица» подойди к двери и нажми E.':create?'После добавления перетащи предмет на нужное место в комнате.':'Поворот в окне просмотра не меняет положение в комнате.'
+ $('placement').textContent=door?'Размеры подогнаны под проём. Наведи прицел на дверь и нажми E.':mounted(draft)?'При перетаскивании предмет крепится к ближайшей свободной стене. Отступ от пола измеряется до нижнего края.':create?'После добавления перетащи предмет на нужное место в комнате.':'Поворот в окне просмотра не меняет положение в комнате.'
  $('studioError').textContent=''
  $('findPlace').hidden=true
  $('swatches').replaceChildren()
- for(const k of dims)$('s'+k).value=draft[k]
+ dimensionFields(draft,'s')
  azimuth=-.62
  elevation=bed?.6:.36
  if(sceneView&&!preview){

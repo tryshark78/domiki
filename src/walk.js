@@ -10,8 +10,8 @@ function walkBlocks(){
  const layers=floors.map(f=>{
   const walls=[...f.partitions]
   for(const room of f.rooms)for(const item of house[room.id].items){
-   const b=bounds(item)
-   walls.push([room.x+b.x,room.z+b.z,b.width,b.depth])
+   if(item.lift>=240)continue
+   walls.push({...item,x:room.x+item.x,z:room.z+item.z})
   }
   return walls
  })
@@ -22,12 +22,23 @@ function walkBlocks(){
  layers.push([[359,651,234,6],[359,751,331,6],[489,525,201,15],[359,624,3,33]])
  return layers
 }
-function clearWalk(x,z,level){
+function touchesBody(barrier,x,z){
+ const [u,v]=localPoint(barrier,x,z)
+ const dx=Math.max(0,Math.abs(u)-barrier.w/2),dz=Math.max(0,Math.abs(v)-barrier.d/2)
+ return dx*dx+dz*dz<bodyRadius**2
+}
+function clearWalk(x,z,level,feet=0,head=180){
  if(x<bodyRadius||x>690-bodyRadius||z<bodyRadius||z>1172-bodyRadius)return false
  for(const d of walkDoors){
   if(d.level===level&&leafDistance(x,z,d)<bodyRadius+2)return false
  }
- for(const [a,b,w,d] of barriers[level]){
+ for(const barrier of barriers[level]){
+  if(!Array.isArray(barrier)){
+   if(barrier.lift>=head||(barrier.lift||0)+barrier.h<=Math.max(10,feet))continue
+   if(touchesBody(barrier,x,z))return false
+   continue
+  }
+  const [a,b,w,d]=barrier
   const dx=x-clampWalk(x,a,a+w),dz=z-clampWalk(z,b,b+d)
   if(dx*dx+dz*dz<bodyRadius**2)return false
  }
@@ -46,7 +57,7 @@ function moveAxis(x,z){
   if(x<489&&z<654)level=0
   else if(x<359&&z>=654)level=1
  }
- if(!clearWalk(x,z,level))return
+ if(!clearWalk(x,z,level,walker.air||0,eyeHeight()+20))return
  Object.assign(walker,{x,z,level,y:level===2?stairHeight(x,z):storeyHeight*level})
 }
 function walkBy(dx,dz){
@@ -112,8 +123,7 @@ function drawMap(){
  for(const rect of room?.parts||[])c.fillRect(...rect)
  c.fillStyle='#a8947e'
  for(const r of f.rooms)for(const item of house[r.id].items){
-  const b=bounds(item)
-  c.fillRect(r.x+b.x,r.z+b.z,b.width,b.depth)
+  drawFootprint(c,item,r.x,r.z,1,()=>c.fillRect(0,0,item.w,item.d))
  }
  c.strokeStyle='#917657'
  c.lineWidth=6
@@ -161,8 +171,8 @@ function drawMap(){
 }
 function drawWalk(){
  if(!walker)return
- promptDoor()
  sceneView.tourView(walker)
+ promptDoor()
  drawMap()
 }
 function stopMotion(){
@@ -177,6 +187,31 @@ function turnWalk(dx,dy){
  walker.pitch=clampWalk(walker.pitch-dy,-1.47,1.47)
  walkDirty=true
 }
+function eyeHeight(){
+ return 160+(walker.air||0)-(walker.crouch||0)
+}
+function moveVertical(dt,down){
+ const prev=eyeHeight(),target=down?54:0
+ const bend=walker.crouch||0,air=walker.air||0
+ let support=0,limit=315
+ if(walker.level!==2){
+  for(const item of barriers[walker.level]){
+   if(Array.isArray(item)||!touchesBody(item,walker.x,walker.z))continue
+   const top=(item.lift||0)+item.h
+   if(top<=Math.max(10,air))support=Math.max(support,top)
+   else if(item.lift)limit=Math.min(limit,item.lift)
+  }
+  if(floors[walker.level].doorways.some(rect=>inside(walker.x,walker.z,rect)))limit=Math.min(limit,207)
+ }
+ walker.crouch=Math.max(air+180-limit,bend+clampWalk(target-bend,-dt*340,dt*340))
+ // Feet follow low objects and fall back to the floor when stepping off.
+ const v=walker.speedY||0
+ const ceiling=Math.min(44,limit-180+walker.crouch)
+ walker.air=clampWalk(air+v*dt-490*dt*dt,support,ceiling)
+ walker.support=support
+ walker.speedY=walker.air<=support||walker.air>=ceiling?0:v-980*dt
+ if(eyeHeight()!==prev)walkDirty=true
+}
 function walkTick(time){
  if(!walker)return
  const dt=Math.max(0,Math.min(.075,(time-lastMove)/1000))
@@ -184,12 +219,14 @@ function walkTick(time){
  moveDoors(dt)
  stepPeers(dt,time)
  const key=code=>Number(pressed.has(code))
+ const down=key('ControlLeft')||key('ControlRight')||key('KeyC')
+ moveVertical(dt,down)
  const yaw=key('ArrowRight')-key('ArrowLeft'),pitch=key('ArrowDown')-key('ArrowUp')
  if(yaw||pitch)turnWalk(yaw*dt*1.9,pitch*dt*1.4)
  const x=key('KeyD')-key('KeyA')+(joystick?.x||0)
  const z=key('KeyW')-key('KeyS')-(joystick?.z||0)
  if(x||z){
-  const distance=dt*(key('ShiftLeft')||key('ShiftRight')?240:138)/Math.max(1,Math.hypot(x,z))
+  const distance=dt*(down?75:key('ShiftLeft')||key('ShiftRight')?240:138)/Math.max(1,Math.hypot(x,z))
   const s=Math.sin(walker.heading),c=Math.cos(walker.heading)
   walkBy((x*c+z*s)*distance,(x*s-z*c)*distance)
   walkDirty=true
@@ -267,7 +304,7 @@ function enterWalk(e){
  document.body.classList.add('walking')
  $('drawing').hidden=true
  viewCanvas.hidden=false
- viewCanvas.setAttribute('aria-label','Прогулка по дому. WASD для ходьбы, стрелки для обзора, Escape для выхода.')
+ viewCanvas.setAttribute('aria-label','Прогулка по дому. WASD для ходьбы, Shift для бега, Ctrl или C для приседания, пробел для прыжка, стрелки для обзора, E для двери под прицелом, Escape для выхода.')
  $('lookHelp').textContent='Тяни для обзора · Клик для захвата мыши'
  $('leave').focus({preventScroll:true})
  if(e.pointerType==='mouse'||(!e.pointerType&&matchMedia('(pointer:fine)').matches))lockMouse()
@@ -295,7 +332,12 @@ function leaveWalk(){
  $('walk').focus({preventScroll:true})
 }
 window.addEventListener('keydown',e=>{
- if(!walker||e.altKey||e.ctrlKey||e.metaKey)return
+ if(!walker||e.altKey||e.metaKey)return
+ if(e.code==='Space'){
+  e.preventDefault()
+  if(!e.repeat&&!walker.speedY&&(walker.air||0)===(walker.support||0)&&(walker.air||0)<42)walker.speedY=286
+  return
+ }
  if(e.key==='Escape'){leaveWalk();return}
  if(e.code==='KeyE'||/^[eу]$/i.test(e.key)){
   e.preventDefault()
@@ -306,7 +348,7 @@ window.addEventListener('keydown',e=>{
   if(!e.repeat)jumpLevel(e.code==='Digit1'?0:1)
   return
  }
- if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){
+ if(/^(Key[WASDC]|Arrow(Up|Down|Left|Right)|(Control|Shift)(Left|Right))$/.test(e.code)){
   e.preventDefault()
   pressed.add(e.code)
  }

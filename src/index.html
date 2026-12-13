@@ -26,6 +26,15 @@
   <div id="view">
    <canvas id="model" aria-label="Объёмная модель второго этажа"></canvas>
    <canvas id="drawing" hidden aria-label="План второго этажа"></canvas>
+   <div id="gizmo" hidden>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+     <circle cx="50" cy="50" r="46" class="halo"/>
+     <circle cx="50" cy="50" r="46" class="orbit"/>
+     <circle cx="50" cy="50" r="46" class="track"/>
+    </svg>
+    <button id="grip" aria-label="Поворот предмета" title="Тяни по кругу. Стрелки меняют угол на 1°, Shift — на 15°"></button>
+    <output id="angleReadout"></output>
+   </div>
    <div id="markers" aria-hidden="true"></div>
   </div>
   <button id="pencil" class="apply" hidden aria-label="Редактировать мебель в 3D" title="Редактировать в 3D">
@@ -47,7 +56,7 @@
    <button id="leave">Выйти <kbd>Esc</kbd></button>
    <div id="company"></div><div id="aim"></div>
    <div id="walkHelp">
-    <span><kbd>WASD</kbd> Ходьба</span><span id="lookHelp"></span>
+    <span><kbd>WASD</kbd> Ходьба</span><span><kbd>Shift</kbd> Бег</span><span><kbd>Ctrl</kbd> / <kbd>C</kbd> Присесть</span><span><kbd>Пробел</kbd> Прыжок</span><span id="lookHelp"></span>
     <span><kbd>1</kbd> <kbd>2</kbd> Этаж</span>
    </div>
    <div id="touchWalk">
@@ -118,8 +127,11 @@
     </div>
     <div class="fields">
      <label>Слева<input id="x"></label><label>Сверху<input id="z"></label>
-     <button id="turn" type="button">↻ 90°</button>
+     <label>Угол, °<input id="angle" type="number" min="0" max="359" required></label>
+     <label hidden>Стена<select id="wallSide"><option value="0">Сверху</option><option value="1">Слева</option><option value="2">Снизу</option><option value="3">Справа</option></select></label>
     </div>
+    <label class="coating" hidden>Диагональ, дюймы<input type="number" id="diagonal" min="19" max="120" required disabled></label>
+    <label class="coating" hidden>От пола, см<input type="number" id="lift" min="0" max="324" required disabled></label>
     <button class="apply">Применить размеры и отступы</button>
    </form>
    <div class="tints">
@@ -206,6 +218,8 @@
      <label>Глубина<input id="sd" type="number" min="20" max="1172" required></label>
      <label>Высота<input id="sh" type="number" min="20" max="325" required></label>
     </div>
+    <label class="coating" hidden>Диагональ, дюймы<input type="number" id="sdiagonal" min="19" max="120" required disabled></label>
+    <label class="coating" hidden>От пола, см<input type="number" id="slift" min="0" max="324" required disabled></label>
     <p id="bedNote">Высота до верха матраса, без изголовья.</p>
     <h3>Отделка</h3>
     <label class="coating" id="timber"><span id="surfaceType">Дерево</span><input type="color" id="swood"></label>

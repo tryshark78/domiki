@@ -58,6 +58,7 @@ const collections=[
   ['asym','Асимметричный стеллаж',123,32,175],
   ['library','Домашняя библиотека',212,38,234],
   ['openWardrobe','Открытый гардероб',142,56,205],
+  ['oneDoor','Однодверный шкаф',45,58,210],
   ['entry','Прихожая с крючками',112,44,194]
  ]],
  ['Диваны и кровати','sofa',[
@@ -105,6 +106,7 @@ const collections=[
   ['washer','Стиральная машина',60,62,85],
   ['dryer','Сушильная машина',60,64,85],
   ['stack','Стиральная и сушильная колонна',65,67,177],
+  ['squareBath','Квадратная ванна',130,130,68],
   ['ironing','Гладильная доска',140,44,91]
  ]],
  ['Электроника и быт','media',[
@@ -112,17 +114,52 @@ const collections=[
   ['speaker','Напольная акустика',29,35,108],
   ['fan','Напольный вентилятор',49,44,130],
   ['vacuum','Вертикальный пылесос',32,32,118],
+  ['plasma','Настенный телевизор',122,7,69],
   ['piano','Цифровое пианино',136,42,105]
  ]],
- ['Двери','door',[]]
+ ['Двери','door',[]],
+ ['Отопление и розетки','sections',[
+  ['sections','Секционная батарея',120,12,58],
+  ['pipes','Вертикальная батарея',36,10,180],
+  ['panelRad','Панельная батарея',130,12,60],
+  ['socket','Розетка',8,3,8],
+  ['socket2','Двойная розетка',15,3,8],
+  ['socket3','Тройная розетка',22,3,8]
+ ]],
+ ['Домашний спортзал','treadmill',[
+  ['weights','Разборные гантели',44,54,23],
+  ['treadmill','Беговая дорожка',86,186,145],
+  ['wallBars','Шведская стенка',88,55,235],
+  ['cycle','Велотренажёр',58,115,130],
+  ['elliptic','Эллиптический тренажёр',68,154,168],
+  ['rower','Гребной тренажёр',56,210,90],
+  ['rackWeights','Стойка с гантелями',120,56,89],
+  ['kettle','Набор гирь',80,26,34],
+  ['benchGym','Регулируемая скамья',54,142,86],
+  ['press','Скамья со штангой',184,155,148],
+  ['squat','Стойка для приседаний',206,132,220],
+  ['cable','Блочный тренажёр',116,155,212],
+  ['bars','Брусья с турником',108,116,221],
+  ['punch','Напольная боксёрская груша',62,62,178],
+  ['yoga','Коврик для йоги',66,183,1],
+  ['ballGym','Фитбол',65,65,65],
+  ['platformGym','Степ-платформа',100,39,20],
+  ['jumpBox','Плиобокс',60,50,75],
+  ['roller','Ролик для пресса',34,20,20],
+  ['matGym','Складной гимнастический мат',100,200,10]
+ ]]
 ]
-const equipment=new Set(['fridge','doubleFridge','retro','freezer','range','induction','dish','water','bath','shower','wc','pedestal','washer','dryer','stack','ironing','speaker','fan','vacuum'])
+const mounts={sections:12,pipes:12,panelRad:12,socket:26,socket2:26,socket3:26,plasma:90,wallBars:0}
+const mounted=p=>Object.hasOwn(mounts,p.type)
+const gymWood=['jumpBox','wallBars']
+const equipment=new Set(['plasma','squareBath',...collections[8][2].map(r=>r[0]),...collections[9][2].map(r=>r[0]).filter(id=>!gymWood.includes(id)),'fridge','doubleFridge','retro','freezer','range','induction','dish','water','bath','shower','wc','pedestal','washer','dryer','stack','ironing','speaker','fan','vacuum'])
 const collectionTypes=collections.flatMap(([title,cover,rows],family)=>rows.map(([id,name,w,d,h],i)=>{
  const soft=family===1||family===3
- const accent=soft?['#78948e','#c88355','#3e6872','#c9a476','#9f5d45','#73839b'][i%6]:
+ const accent=id==='plasma'?'#272f36':id==='oneDoor'?'#e1ddcf':family===9?['#b75538','#38776e','#415257','#bd7546','#547a96'][i%5]:soft?['#78948e','#c88355','#3e6872','#c9a476','#9f5d45','#73839b'][i%6]:
   equipment.has(id)?(id==='retro'?'#86b3a5':id==='doubleFridge'?'#586368':'#e3e7e5'):
   family===4?'#557871':['#36494a','#55666c','#966c47','#3a544f'][i%4]
- return {id,name,w,d,h,family,x:0,z:0,q:0,accent,wood:['#d6a572','#ba8456','#e0ba8a','#a96b48'][i%4]}
+ const extras=id==='oneDoor'?{wood:'#eeeae1',solid:true}:id==='plasma'?{diagonal:55}:{}
+ return {id,name,w,d,h,family,x:0,z:0,q:0,accent,wood:['#d6a572','#ba8456','#e0ba8a','#a96b48'][i%4],...extras,...(Object.hasOwn(mounts,id)?{lift:mounts[id]}:{})}
 }))
 const noWood=p=>p.type==='rack'||equipment.has(p.type)
 const fabric=p=>p.type==='bed'||p.family===1||p.family===3

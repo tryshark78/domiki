@@ -39,3 +39,7 @@ kbd{font:700 13px var(--body);border:1px solid var(--mid);padding:3px 6px;border
 #useDoor kbd{color:var(--ink);margin-right:5px}
 #useDoor:hover{background:var(--ink)}
 #useDoor:focus-visible{outline-color:white}
+
+#walkHelp{flex-wrap:wrap;justify-content:center;row-gap:12px}
+#walkHelp span{white-space:nowrap}
+#aim.ready{width:12px;height:12px;background:var(--pine);border:2px solid white}

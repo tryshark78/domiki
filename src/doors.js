@@ -62,28 +62,11 @@ function leafDistance(x,z,d,angle=d.angle){
  return Math.hypot(dx-along*Math.cos(a),dz-along*Math.sin(a))
 }
 function nearbyDoor(){
- if(!walker||walker.level===2)return
- const {x,z,heading,level}=walker
- let best,score=Infinity
- for(const d of walkDoors){
-  if(d.level!==level)continue
-  const dx=d.x+Math.cos(d.base)*d.width/2-x,dz=d.z+Math.sin(d.base)*d.width/2-z
-  const dist=Math.hypot(dx,dz)
-  if(dist>148)continue
-  const facing=(dx*Math.sin(heading)-dz*Math.cos(heading))/Math.max(1,dist)
-  if(facing<.35&&dist>48)continue
-  const hidden=floors[level].partitions.some(rect=>{
-   for(let i=1;i<32;i++)if(inside(x+dx*i/32,z+dz*i/32,rect))return true
-   return false
-  })
-  if(hidden)continue
-  const cost=dist-facing*65
-  if(cost<score){score=cost;best=d}
- }
- return best
+ if(walker&&walker.level!==2)return sceneView.aimedDoor()
 }
 function promptDoor(){
  const d=nearbyDoor()
+ $('aim').classList.toggle('ready',!!d)
  $('useDoor').hidden=!d
  if(!d)return
  const label=(d.target?'Закрыть':'Открыть')+(d.id==='glass'?' стеклянную дверь':d.id==='front'?' входную дверь':' дверь')

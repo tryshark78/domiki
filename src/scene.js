@@ -133,7 +133,7 @@ function makeScene(T){
     shadow.rotation.x=-Math.PI/2
     shadow.position.y=.2
     shadow.scale.set(p.w*1.17/g.scale.x,p.d*1.17/g.scale.z,1)
-    g.add(shadow)
+    if(!p.lift)g.add(shadow)
     groups.set(p.id,g)
     pieces.set(p.id,p)
     scene.add(g)
@@ -180,7 +180,7 @@ function makeScene(T){
     attachLeaf(p.slot,g)
     continue
    }
-   g.position.set(room.x+p.x+b.width/2,room.id>6?storeyHeight:0,room.z+p.z+b.depth/2)
+   g.position.set(room.x+p.x+b.width/2,(room.id>6?storeyHeight:0)+(p.lift||0),room.z+p.z+b.depth/2)
    g.rotation.y=p.q*Math.PI/2
   }
   shadowLevel=null
@@ -216,7 +216,7 @@ function makeScene(T){
   eyes.aspect=w/h
   eyes.fov=eyes.aspect<1?86:73
   eyes.updateProjectionMatrix()
-  eyes.position.set(x,y+160,z)
+  eyes.position.set(x,y+eyeHeight(),z)
   eyes.rotation.set(pitch,-heading,0,'YXZ')
   renderer.render(scene,eyes)
  }
@@ -251,14 +251,19 @@ function makeScene(T){
   for(const p of pieces.values()){
    const g=groups.get(p.id),b=bounds(p)
    const {x,z}=p.type==='door'?{x:0,z:0}:g.userData.room
-   g.position.set(x+p.x+b.width/2,0,z+p.z+b.depth/2)
+   g.position.set(x+p.x+b.width/2,p.lift||0,z+p.z+b.depth/2)
    g.rotation.y=p.q*Math.PI/2
    if(selected===p.id){
-    highlight.position.set(g.position.x,1,g.position.z)
-    highlight.scale.set(b.width+6,1,b.depth+6)
+    highlight.position.set(g.position.x,(p.lift||0)+.36,g.position.z)
+    highlight.rotation.y=g.rotation.y
+    highlight.scale.set(p.w+6,.6,p.d+6)
    }
   }
   renderer.render(scene,camera)
+  showGizmo((x,z,y)=>{
+   const pt=new T.Vector3(x+region.x,y,z+region.z).project(camera)
+   return [(1+pt.x)*W/2,(1-pt.y)*H/2]
+  },angle,1/unit)
   if(!activeRoom&&showNumbers){
    floor.rooms.forEach(({center:[x,z],id},i)=>{
     const point=new T.Vector3(x,id===2?167:25,z).project(camera)
@@ -266,7 +271,19 @@ function makeScene(T){
    })
   }
  }
+ const sight=new T.Raycaster()
+ sight.far=150
  const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0)
+ function aimedDoor(){
+  if(!walkDoors.some(d=>d.level===walker.level&&leafDistance(walker.x,walker.z,d)<160))return
+  // Use the nearest visible mesh at the exact centre, including moving leaves.
+  sight.setFromCamera({x:0,y:0},eyes)
+  const hit=sight.intersectObjects(scene.children,true).find(({object})=>object.visible&&object.material!==shadowMat)
+  for(let o=hit?.object;o;o=o.parent){
+   const door=walkDoors.find(d=>d.mesh===o&&d.level===walker.level)
+   if(door)return door
+  }
+ }
  function pick(x,y,hitTest){
   ray.setFromCamera({x:x/view.clientWidth*2-1,y:1-y/view.clientHeight*2},camera)
   const point=ray.ray.intersectPlane(ground,new T.Vector3())
@@ -320,5 +337,5 @@ function makeScene(T){
   return {build,show}
  }
  const people=peopleRenderer(T,scene,box,rod,mesh,dispose)
- return {draw,rotate,reset,rebuild,pick,setView,makePreview,startTour,tourView,people}
+ return {draw,rotate,reset,rebuild,pick,setView,makePreview,startTour,tourView,aimedDoor,people}
 }

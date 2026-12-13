@@ -1,7 +1,7 @@
 const thumbnails=/*THUMBNAILS*/{}
 const originalsByFamily=[['pc','desk'],[],['closet','rack','side','shelf'],['bed'],[],[],[],['door']]
 const families=collections.map(([name,cover,rows],i)=>({
- name,cover,ids:[...rows.map(row=>row[0]),...originalsByFamily[i]]
+ name,cover,ids:[...rows.map(row=>row[0]),...(originalsByFamily[i]||[])]
 }))
 const future={
  walls:['Обои','Стеновые панели','Полки','Плитка','Декоративная штукатурка','Молдинги'],
@@ -103,6 +103,9 @@ for(const family of families){
  $('categories').append(button)
 }
 const searchAliases={
+ sections:'радиатор батареи секции',pipes:'радиатор трубчатый батареи',panelRad:'радиатор батареи',
+ oneDoor:'шкаф с одной дверцей 1 дверь',squareBath:'ванная квадратная',plasma:'плазма тв телевизор на стену',
+ weights:'гантель гантели',cycle:'велосипед',elliptic:'эллипсоид орбитрек',wallBars:'турник лестница',
  cradle:'люлька колыбель детская кровать качалка',crib:'детская кровать',
  pc:'пк компьютер',media:'тв телевизор',wc:'туалет',range:'газовая плита духовка',
  washer:'стиралка',dish:'посудомойка',loftBed:'чердак',piano:'синтезатор'
@@ -122,7 +125,7 @@ function displayCatalog(){
  $('resultCount').textContent=ids.length?'Найдено '+ids.length:'Ничего не найдено'
  for(const id of ids){
   const {name,w,d,h}=types.get(id)
-  const size=id==='door'?'По проёму':[w,d,h].join(' × ')+' см'
+  const size=id==='door'?'По проёму':id==='plasma'?'55″ · 16∶9':[w,d,h].join(' × ')+' см'
   const button=tile(id,name,size)
   button.dataset.type=id
   button.setAttribute('aria-label','Добавить · '+name+' · '+size)

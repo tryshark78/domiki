@@ -22,6 +22,15 @@ function makeFurniture(T,box,rod,group,p){
    leaf.rotation.x=.45+i*.08
   }
  }
+ if(p.type==='ballGym'){
+  group.scale.set(p.w/65,p.h/65,p.d/65)
+  const ball=pole(0,32.5,0,1,1,metal)
+  ball.geometry=new T.SphereGeometry(32.5,28,20)
+  for(const y of [-20,-15,-10,-5,0,5,10,15,20]){
+   pole(0,32.5+y,0,Math.sqrt(32.5**2-y*y)+.4,.8,metal+':0.78')
+  }
+  return
+ }
  if(types.get(p.type).family!==undefined)return buildModel(group,p,add,pole,books,plant)
  switch(p.type){
  case 'door':
@@ -55,9 +64,9 @@ function makeFurniture(T,box,rod,group,p){
   break
  case 'side':
   group.scale.set(p.w/40,p.h/50,p.d/40)
-  add(0,26,0,40,48,40,wood,1)
+  add(0,26,-1,40,48,38,wood,1)
   for(const y of [16,37]){
-   add(0,y,19,38,19,2,oak,.7)
+   add(0,y,18.95,38,19,2,oak,.7)
    pole(0,y,21,1.6,2,metal).rotation.x=Math.PI/2
   }
   pole(0,51,0,7,2,metal)

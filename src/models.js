@@ -46,6 +46,8 @@ function buildModel(group,p,add,pole,books,plant){
   }
  }
  const tools={k,w,d,h,W,D,sides,pi,oak,wood,a,dark,light,ink,steel,snow,ivory,blue,brass,B,C,disc,beam,feet,panels,runners,books,plant}
+ if(family===9)return modelGym(tools)
+ if(family===8||['oneDoor','plasma','squareBath'].includes(k))return modelHome(tools)
  ;[modelTable,modelSeat,modelStorage,modelSleep,modelKitchen,modelWash,modelDevice][family](tools)
 }
 

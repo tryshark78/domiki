@@ -11,7 +11,6 @@ const initial = [
 const fields=['w','d','h','x','z']
 const storageKey='domiki-guest-v1'
 const historyStack=[]
-const bounds=p=>({...p,width:p.q%2?p.d:p.w,depth:p.q%2?p.w:p.d})
 const defaultWall='#eeeae0',defaultFloor='#e0c296'
 const types=new Map([...initial,doorType,...collectionTypes].map(p=>[p.id,p]))
 const labels={bed:'Кровать',side:'Тумба',pc:'ПК',desk:'Стол',rack:'Вешалка',closet:'Шкаф',shelf:'Стеллаж'}
@@ -28,6 +27,10 @@ function overlap(a,size,c,d){
  return Math.max(0,Math.min(a+size,c+d)-Math.max(a,c))
 }
 function problem(room,p,arr,restoring=false){
+ if(mounted(p)){
+  if(p.lift+p.h>(room.id>6?325:315))return 'Предмет выше потолка.'
+  if(!attached(room,p))return 'Выбери сплошной участок стены или измени высоту от пола.'
+ }
  const a=bounds(p)
  const x=a.x+room.x,z=a.z+room.z
  let inside=0
@@ -49,7 +52,11 @@ function problem(room,p,arr,restoring=false){
  for(const other of arr){
   if(other.id===p.id)continue
   const b=bounds(other)
-  if(a.x<b.x+b.width && b.x<a.x+a.width && a.z<b.z+b.depth && b.z<a.z+a.depth)
+  if(mounted(p)||mounted(other)){
+   const top=t=>(t.lift||0)+t.h*({side:1.66,bed:1.51,pc:1.65,desk:1.36,closet:1.25}[t.type]||1)
+   if(top(p)<=(other.lift||0)||top(other)<=(p.lift||0))continue
+  }
+  if(a.x<b.x+b.width && b.x<a.x+a.width && a.z<b.z+b.depth && b.z<a.z+a.depth&&intersects(p,other))
    return 'Пересечение с предметом «'+b.name+'».'
  }
  return ''
@@ -59,10 +66,13 @@ function readPiece(record,ids){
  const type=record?.type??record?.id
  if(type==='door'||!types.has(type)||typeof record.id!=='string'||ids.has(record.id))return
  const p=piece(type,record.id)
- if(record.solid===true)p.solid=true
- for(const field of [...fields,'q'])if(Number.isInteger(record[field]))p[field]=record[field]
+ if(typeof record.solid==='boolean')p.solid=record.solid
+ if(Number.isFinite(record.q)&&record.q>=0&&record.q<4)p.q=quarter(degrees(record))
+ if(mounted(p)&&Number.isInteger(record.lift)&&record.lift>=0&&record.lift<=325)p.lift=record.lift
+ for(const field of fields)if(Number.isInteger(record[field]))p[field]=record[field]
  for(const field of ['wood','accent'])if(validColor(record[field]))p[field]=record[field]
- if(p.w<20||p.w>1172||p.d<20||p.d>1172||p.h<20||p.h>325||p.q<0||p.q>3)return
+ if(type==='plasma')Object.assign(p,tvSize(Number.isInteger(record.diagonal)&&record.diagonal>=19&&record.diagonal<=120?record.diagonal:55))
+ if(p.w<minSize(p,'w')||p.w>1172||p.d<minSize(p,'d')||p.d>1172||p.h<minSize(p,'h')||p.h>325)return
  ids.add(p.id)
  return p
 }
@@ -165,11 +175,19 @@ function select(id){
   const door=p.type==='door'
   $('name').textContent=door?'Дверь · №'+p.slot:p.name
   $('editor').querySelector('form').hidden=door
-  $('editHint').textContent=door?'В режиме «От лица» подойди к двери и нажми E.':'Все значения в см. Отступы считаются от левой и верхней стен на плане.'
+  $('editHint').textContent=door?'Наведи прицел на дверь и нажми E.':mounted(p)?'Перетащи к нужной стене. Высота от пола измеряется до нижнего края.':'Тяни зелёное кольцо для поворота. Отступы в см от левой и верхней стен.'
   $('quickBoard').hidden=noWood(p)
   $('quickBoard').setAttribute('aria-pressed',!!p.solid)
   $('finishType').textContent=p.solid?'ЛДСП':'Дерево'
-  for(const k of fields)$(k).value=p[k]
+  if(!door){
+   dimensionFields(p,'')
+   for(const k of ['x','z'])$(k).value=p[k]
+   $('angle').parentElement.hidden=mounted(p)
+   $('angle').disabled=mounted(p)
+   $('angle').value=degrees(p)
+   $('wallSide').parentElement.hidden=!mounted(p)
+   $('wallSide').value=p.q
+  }
   $('woodLabel').hidden=noWood(p)
   $('pencil').setAttribute('aria-label','Редактировать в 3D · '+p.name)
   $('materialLabel').textContent=accentName(p)
@@ -198,9 +216,9 @@ function update(next,record=true){
  $('message').textContent=error
  if(error)return false
  const p=current()
- if([...fields,'q'].every(k=>next[k]===p[k]))return false
+ if([...fields,'q','diagonal','lift'].every(k=>next[k]===p[k])){if(record)select(selected);return false}
  if(record)remember()
- const resized=['w','d','h'].some(k=>next[k]!==p[k])
+ const resized=['w','d','h','lift'].some(k=>next[k]!==p[k])
  Object.assign(p,next)
  if(resized)sceneView?.rebuild()
  select(selected)
@@ -209,6 +227,7 @@ function update(next,record=true){
 }
 // A free rectangle can be slid to a boundary or a neighbour on either axis.
 function locate(p,room=activeRoom,items=house[room.id].items){
+ if(mounted(p))return wallPlace(p,room,items)
  const xs=new Set([0]),zs=new Set([0])
  if(room.id===5){xs.add(393);zs.add(36)}
  for(const [x,z,w,d] of room.parts){
@@ -224,7 +243,7 @@ function locate(p,room=activeRoom,items=house[room.id].items){
   xs.add(x+w-room.x+1)
   zs.add(z+d-room.z+1)
  }
- for(const q of [p.q,(p.q+1)%4]){
+ for(const q of [p.q,quarter(degrees(p)+90)]){
   const b=bounds({...p,q})
   const candidates=[...xs].flatMap(x=>[...zs].map(z=>({...p,x,z,q})))
   candidates.unshift({...p,x:Math.floor((room.width-b.width)/2),z:Math.floor((room.depth-b.depth)/2),q})
@@ -264,17 +283,21 @@ for(const k of fields){
 }
 $('editor').querySelector('form').onsubmit=e=>{
  e.preventDefault()
- const next={...current()}
- for(const k of fields)next[k]=$(k).valueAsNumber
+ const p=current()
+ let next=readDimensions(p,'')
+ if(!next)return
+ next.x=$('x').valueAsNumber
+ next.z=$('z').valueAsNumber
+ if(mounted(p)){
+  const q=Number($('wallSide').value)
+  if(q!==p.q||!attached(activeRoom,next)){
+   next=wallPlace(next,activeRoom,house[activeRoom.id].items,footprint(next),q)
+   if(!next){$('message').textContent='На выбранной стене нет места.';return}
+  }
+ }else if($('angle').valueAsNumber!==degrees(p))next=rotatePiece(next,$('angle').valueAsNumber)
  update(next)
 }
-$('turn').onclick=()=>{
- const p=current(),q=(p.q+1)%4
- const b=bounds({...p,q})
- const x=Math.min(p.x,activeRoom.width-b.width)
- const z=Math.min(p.z,activeRoom.depth-b.depth)
- update({...p,q,x,z})
-}
+$('diagonal').oninput=()=>readDimensions(current(),'')
 $('close').onclick=()=>select(null)
 window.addEventListener('keydown',e=>{
  if(visit||document.querySelector('dialog[open]')||walker||$('studio').open||$('destination').open||drag||['INPUT','SELECT'].includes(e.target.tagName))return
@@ -284,7 +307,7 @@ window.addEventListener('keydown',e=>{
   else if(activeRoom)openView(floor,null)
  }
  if(!selected)return
- if(e.key==='Delete')removeSelected()
+ if(e.key==='Delete'){removeSelected();return}
  const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
  if(!delta)return
  e.preventDefault()
@@ -361,8 +384,7 @@ function drawPlan(){
   }
   for(const {rect} of room.doors)fill(rect,'#fffdfa')
   if(!activeRoom)for(const p of paint.items){
-   const b=bounds(p)
-   fill([room.x+p.x+1,room.z+p.z+1,b.width-2,b.depth-2],paintOf(p))
+   drawFootprint(ctx,p,room.x,room.z,1,()=>fill([0,0,p.w,p.d],paintOf(p)))
   }
  }
  for(const s of slots){
@@ -409,20 +431,27 @@ function drawPlan(){
   label('Окно 150',125,435+20/scale)
  }
  const items=house[activeRoom.id].items
- items.forEach((p,i)=>{
-  const {x,z,width:w,depth:d}=bounds(p)
-  rect(x,z,w,d,p.id===selected?'#11634c':'#635b52')
-  rect(x+1.6,z+1.6,w-3.2,d-3.2,'#fffefa')
-  rect(x+1.6,z+1.6,w-3.2,d-3.2,p.id===selected?'#91d5bd':paintOf(p)+'70')
-  const angle=w>=d?0:-Math.PI/2
-  const name=labels[p.type]||p.name
-  if(Math.max(w,d)*scale>name.length*7.4)label(name,x+w/2,z+d/2,angle)
-  else if(Math.min(w,d)*scale>20)label(name.slice(0,2)+'.',x+w/2,z+d/2,angle)
-  rect(...[[x+w*.25,z+d-4,w*.5,2],[x+w-4,z+d*.25,2,d*.5],[x+w*.25,z+2,w*.5,2],[x+2,z+d*.25,2,d*.5]][p.q],'#45564c')
- })
+ for(const p of items.slice().sort((a,b)=>(a.lift||0)-(b.lift||0))){
+  drawFootprint(ctx,p,0,0,scale,()=>{
+   const {w,d}=p
+   rect(0,0,w,d,p.id===selected?'#11634c':'#635b52')
+   if(Math.min(w,d)>4){
+    rect(1.6,1.6,w-3.2,d-3.2,'#fffefa')
+    rect(1.6,1.6,w-3.2,d-3.2,p.id===selected?'#91d5bd':paintOf(p)+'70')
+   }
+   let angle=w>=d?0:-Math.PI/2
+   if(Math.cos(angle-angleOf(p))<-.001)angle+=Math.PI
+   const name=labels[p.type]||p.name
+   if(Math.min(w,d)*scale>18){
+    if(Math.max(w,d)*scale>name.length*7.4)label(name,w/2,d/2,angle)
+    else if(Math.max(w,d)*scale>28)label(name.slice(0,2)+'.',w/2,d/2,angle)
+   }
+   if(d>=6)rect(w*.25,d-4,w*.5,2,'#45564c')
+  })
+ }
 
  const base=items.find(p=>p.type==='bed'),shelving=items.find(p=>p.type==='shelf')
- if(!base||!shelving)return
+ if(!base||!shelving||!Number.isInteger(base.q)||!Number.isInteger(shelving.q))return
  const bed=bounds(base),shelf=bounds(shelving)
  const gap=bed.x-shelf.x-shelf.width
  const overlap=Math.min(bed.z+bed.depth,shelf.z+shelf.depth)-Math.max(bed.z,shelf.z)
@@ -436,7 +465,7 @@ function drawPlan(){
 
 function render(){
  if(walker){drawWalk();return}
- if(plan)drawPlan()
+ if(plan){drawPlan();showGizmo((x,z)=>[ox+x*scale,oz+z*scale],0,scale)}
  else sceneView?.draw()
 }
 function mode(flat){
@@ -521,7 +550,7 @@ function point(e,hitTest=true){
  if(!activeRoom)return pos
  const slot=slotsFor(activeRoom).find(s=>house.doors[s.id]&&inside(pos.x+activeRoom.x,pos.z+activeRoom.z,s.rect))
  if(slot)return {...pos,id:house.doors[slot.id].id}
- const hit=house[activeRoom.id].items.map(bounds).find(p=>pos.x>=p.x&&pos.x<=p.x+p.width&&pos.z>=p.z&&pos.z<=p.z+p.depth)
+ const hit=house[activeRoom.id].items.slice().sort((a,b)=>(b.lift||0)-(a.lift||0)).find(p=>hitPiece(p,pos.x,pos.z,mounted(p)?3/scale:0))
  return {...pos,id:hit?.id}
 }
 
@@ -549,7 +578,12 @@ view.onpointermove=e=>{
  const pos=point(e,false),b=bounds(start)
  const x=Math.max(0,Math.min(activeRoom.width-b.width,Math.round(start.x+pos.x-drag.start.x)))
  const z=Math.max(0,Math.min(activeRoom.depth-b.depth,Math.round(start.z+pos.z-drag.start.z)))
- if(update({...start,x,z},false))drag.changed=true
+ let next={...start,x,z}
+ if(mounted(start)){
+  const c=footprint(start)
+  next=wallPlace(start,activeRoom,house[activeRoom.id].items,{x:c.x+pos.x-drag.start.x,z:c.z+pos.z-drag.start.z})
+ }
+ if(next&&update(next,false))drag.changed=true
 }
 
 view.onpointerup=e=>{

@@ -116,3 +116,19 @@ input[type=color]::-webkit-color-swatch{border:0;border-radius:2px}
 #reserve{margin:12px 0;padding:10px;background:var(--wash);color:var(--pine)}
 #reserve summary{cursor:pointer;font-weight:bold;padding:10px 0}
 #reserve button{display:block;width:100%;margin-top:5px;text-align:left;white-space:normal;height:auto;padding:10px}
+
+#wallSide{display:block;width:100%;min-height:44px;background:white;border:1px solid var(--mid);border-radius:var(--radius);color:var(--ink)}
+#editor input:read-only,#spec input:read-only{background:var(--paper);color:var(--mid)}
+#view{overflow:hidden}
+#gizmo{pointer-events:none;position:absolute;transform:translate(-50%,-50%);color:var(--pine);touch-action:none}
+#gizmo svg{display:block;width:100%;height:100%;overflow:visible}
+#gizmo circle{fill:none;stroke:currentColor;vector-effect:non-scaling-stroke;stroke-width:2.5}
+#gizmo .halo{stroke:white;stroke-width:5}
+#gizmo .track{pointer-events:stroke;stroke:transparent;stroke-width:21;cursor:grab}
+#grip{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);padding:0;cursor:grab;border:none;background:transparent;touch-action:none;border-radius:50%}
+#grip:before{content:'';display:block;margin:auto;width:15px;height:15px;background:var(--pine);border-radius:50%;border:3px solid white;box-shadow:0 1px 5px #0005}
+#grip:hover:before,#gizmo.active #grip:before{background:var(--ink)}
+#angleReadout{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);padding:3px 7px;background:var(--pine);color:white;border-radius:var(--radius);font:700 13px var(--body);font-variant-numeric:tabular-nums}
+#gizmo.blocked{color:var(--rust)}
+#gizmo.blocked #angleReadout{color:white;background:var(--rust)}
+.walking #gizmo{display:none}

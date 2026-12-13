@@ -1,7 +1,7 @@
 function modelStorage({k,w,d,h,W,D,sides,oak,wood,a,dark,ink,steel,snow,blue,brass,B,C,disc,beam,feet,panels,books,plant}){
  function carcass(x,y,u,v,t=d){
-  B(x,y,1-D,u,v,2,wood)
-  for(const s of sides)B(x+s*(u/2-1.6),y,t/2-D,3.2,v,t,wood)
+  B(x,y+3,1-D,u-6.4,v-6,2,wood)
+  for(const s of sides)B(x+s*(u/2-1.6),y+3,t/2-D,3.2,v-6,t,wood)
   for(const Y of [y,y+v-3])B(x,Y,t/2-D,u,3,t)
  }
  function base(y,v,cols,rows,mat=oak){
@@ -72,8 +72,8 @@ function modelStorage({k,w,d,h,W,D,sides,oak,wood,a,dark,ink,steel,snow,blue,bra
  case 'lowboard':
   carcass(0,10,w,38)
   feet(78,15,10,5,a)
-  for(const s of sides){B(55*s,12,0,3,32,d);panels(62*s,12,D-3,51,33,1,1)}
-  B(0,26,0,74,3,d)
+  for(const s of sides){B(55*s,13,1,3,32,d-2);panels(62*s,12,D-3,51,33,1,1)}
+  B(0,26,1,74,3,d-2)
   B(0,29,5,52,9,26,ink)
   disc(20,33,18,1.3,1,snow)
   break
