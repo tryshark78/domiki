@@ -44,3 +44,6 @@ kbd{font:700 13px var(--body);border:1px solid var(--mid);padding:3px 6px;border
 #walkHelp{flex-wrap:wrap;justify-content:center;row-gap:12px}
 #walkHelp span{white-space:nowrap}
 #aim.ready{width:12px;height:12px;background:var(--pine);border:2px solid white}
+
+#tour[data-activity]:not([data-activity=""]) :is(.onFoot,#stick),
+#tour:not([data-activity="run"]) #faster{display:none}

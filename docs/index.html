@@ -295,6 +295,9 @@ kbd{font:700 13px var(--body);border:1px solid var(--mid);padding:3px 6px;border
 #walkHelp span{white-space:nowrap}
 #aim.ready{width:12px;height:12px;background:var(--pine);border:2px solid white}
 
+#tour[data-activity]:not([data-activity=""]) :is(.onFoot,#stick),
+#tour:not([data-activity="run"]) #faster{display:none}
+
 #whole{width:auto;border:none;padding:0;color:var(--pine);margin:0}
 #departments{margin:10px 0 14px}
 #departments button{flex:1}
@@ -505,7 +508,8 @@ aside h3{margin:0;font:normal 22px/1.1 var(--title);letter-spacing:-.03em}
    <button id="leave">Выйти <kbd>Esc</kbd></button>
    <div id="company"></div><div id="aim"></div>
    <div id="walkHelp">
-    <span><kbd>WASD</kbd> Ходьба</span><span><kbd>Shift</kbd> Бег</span><span><kbd>Ctrl</kbd> / <kbd>C</kbd> Присесть</span><span><kbd>Пробел</kbd> Прыжок</span><span><kbd>E</kbd> Действие</span><span id="lookHelp"></span>
+    <span class="onFoot"><kbd>WASD</kbd> Ходьба</span><span class="onFoot"><kbd>Shift</kbd> Бег</span><span class="onFoot"><kbd>Ctrl</kbd> / <kbd>C</kbd> Присесть</span><span class="onFoot"><kbd>Пробел</kbd> Прыжок</span><span class="onFoot"><kbd>E</kbd> Действие</span>
+    <span id="faster"><kbd>Shift</kbd> Ускориться</span><span id="lookHelp"></span>
     <span><kbd>1</kbd> <kbd>2</kbd> Этаж</span>
    </div>
    <div id="touchWalk">
@@ -4603,6 +4607,8 @@ function actionLabel(){
 }
 function promptAction(){
  const label=actionLabel()
+ const tour=$('tour')
+ if(tour.dataset.activity!==(walker.activity||''))tour.dataset.activity=walker.activity||''
  $('aim').classList.toggle('ready',!!label&&!walker.activity)
  $('useDoor').hidden=!label
  if(label&&$('doorAction').textContent!==label)$('doorAction').textContent=label

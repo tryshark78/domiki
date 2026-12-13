@@ -200,7 +200,13 @@ const server=http.createServer((req,res)=>{res.setHeader('content-type','text/ht
   assert.equal((await player()).activity,'run')
   for(let i=0;i<6;i++)await tick()
   assert.ok((await player()).meters>1)
-  await shot('running')
+  for(const [width,height] of [[390,844],[768,1024],[1440,900]]){
+   await p.setViewportSize({width,height})
+   await tick()
+   assert.ok(await p.isHidden('#stick'))
+   assert.equal(await p.isVisible('#faster'),width>750)
+   await shot('running-'+width)
+  }
   await use()
   assert.equal((await player()).z,235)
   await pose(0,-.78,93,386)

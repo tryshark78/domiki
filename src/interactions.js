@@ -189,6 +189,8 @@ function actionLabel(){
 }
 function promptAction(){
  const label=actionLabel()
+ const tour=$('tour')
+ if(tour.dataset.activity!==(walker.activity||''))tour.dataset.activity=walker.activity||''
  $('aim').classList.toggle('ready',!!label&&!walker.activity)
  $('useDoor').hidden=!label
  if(label&&$('doorAction').textContent!==label)$('doorAction').textContent=label
