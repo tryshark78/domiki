@@ -22,3 +22,5 @@
 Для проверки с локальными Firebase Emulator Suite и Java используй `firebase emulators:start --only auth,database --project demo-domiki` и `node build.cjs --test`. Отдавай design/test на локальном HTTP-сервере. Тестовая сборка не публикуется.
 
 Трёхмерная графика — Three.js, лицензия в src/three/LICENSE. Все предметы и персонажи строятся программно.
+
+Для автоматической проверки при запущенных эмуляторах и собранном design/test выполни `node social.test.cjs`. Нужны Chrome и Playwright. Путь к внешней установке Playwright можно задать в PLAYWRIGHT_PATH. При проверке запрета записи для гостя ожидается предупреждение permission_denied.
