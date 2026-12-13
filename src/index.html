@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Домики · 3D-планировщик</title>
+<link rel="icon" href="data:,">
+<style>/*STYLE*/</style>
+<body>
+<header>
+ <div><h1 id="heading">Второй этаж</h1><span id="summary">74 м² по плану</span></div>
+ <nav id="scope" aria-label="Этаж">
+  <button id="first" aria-pressed="false">1 этаж</button>
+  <button id="second" aria-pressed="true">2 этаж</button>
+ </nav>
+ <nav aria-label="Ракурс">
+  <button id="volume" aria-pressed="true">3D</button>
+  <button id="flat" aria-pressed="false">План</button>
+  <button id="walk" title="Прогулка по дому">От лица</button>
+ </nav>
+ <div id="community">
+  <button id="people">Друзья</button>
+  <button id="account" class="apply">Войти</button>
+ </div>
+</header>
+<main>
+ <section aria-label="Рабочее поле">
+  <div id="view">
+   <canvas id="model" aria-label="Объёмная модель второго этажа"></canvas>
+   <canvas id="drawing" hidden aria-label="План второго этажа"></canvas>
+   <div id="markers" aria-hidden="true"></div>
+  </div>
+  <button id="pencil" class="apply" hidden aria-label="Редактировать мебель в 3D" title="Редактировать в 3D">
+   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M4 15l5 5"/></svg>
+   <span>Изменить</span>
+  </button>
+  <div id="controls">
+   <button id="left" aria-label="Повернуть вид влево">↶</button>
+   <button id="right" aria-label="Повернуть вид вправо">↷</button>
+   <button id="home">Исходный вид</button>
+   <button id="numbers" aria-pressed="true">Номера</button>
+  </div>
+  <p id="guide"></p>
+  <div id="tour" hidden>
+   <div id="locator">
+    <strong id="where" role="status"></strong>
+    <canvas id="map" width="276" height="452" aria-label="Мини-карта с направлением взгляда"></canvas>
+   </div>
+   <button id="leave">Выйти <kbd>Esc</kbd></button>
+   <div id="company"></div><div id="aim"></div>
+   <div id="walkHelp">
+    <span><kbd>WASD</kbd> Ходьба</span><span id="lookHelp"></span>
+    <span><kbd>1</kbd> <kbd>2</kbd> Этаж</span>
+   </div>
+   <div id="touchWalk">
+    <button id="stick" aria-label="Джойстик движения"><span></span></button>
+    <button id="switchLevel">На 1 этаж</button>
+   </div>
+   <button id="useDoor" hidden><kbd>E</kbd> <span id="doorAction"></span></button>
+   <p id="tourNotice" role="status"></p>
+  </div>
+
+ </section>
+ <aside>
+  <div id="atFriend" hidden>
+   <strong id="hostLabel"></strong>
+   <button id="copySpace">Скопировать комнату</button>
+   <button id="returnHome">Вернуться домой</button>
+   <p id="visitHelp"></p>
+  </div>
+  <div class="row">
+   <h2 id="panelTitle">Каталог</h2>
+   <button id="whole" hidden>← Весь этаж</button>
+   <button id="undo" disabled>Отменить</button>
+  </div>
+  <nav id="departments" aria-label="Разделы каталога">
+   <button data-section="walls">Стены</button>
+   <button data-section="floors">Пол</button>
+   <button data-section="items" aria-pressed="true">Мебель</button>
+  </nav>
+  <div id="surfaces" hidden>
+   <div id="finishes">
+    <label>Цвет стен<input type="color" id="wallPaint"></label>
+    <label>Цвет ламината<input type="color" id="floorPaint"></label>
+   </div>
+   <p id="paintScope"></p>
+   <h3>Категории в разработке</h3>
+   <div id="future"></div>
+  </div>
+  <div id="browse">
+   <div class="row shelfHead">
+    <h3 id="categoryName">Категории</h3>
+    <button id="showPlaced">Помещения</button>
+   </div>
+   <div id="catalog">
+    <input id="lookup" type="search" aria-label="Поиск по всей мебели" placeholder="Поиск по 108 моделям">
+    <div id="categories"></div>
+    <div id="matches" hidden>
+     <div class="row"><button id="allKinds">← Категории</button><span id="resultCount" role="status"></span></div>
+     <div id="products"></div>
+    </div>
+   </div>
+  </div>
+  <div id="overview">
+   <div id="rooms"></div>
+   <p>Демонстрационный дом. Выбери помещение на плане или в списке.</p>
+  </div>
+  <div id="furnishing" hidden>
+
+  <div id="editor" hidden>
+   <div class="row"><strong id="name"></strong><button id="close" aria-label="Закрыть редактор">×</button></div>
+   <form>
+    <div class="fields">
+     <label>Ширина<input id="w"></label><label>Глубина<input id="d"></label><label>Высота<input id="h"></label>
+    </div>
+    <div class="fields">
+     <label>Слева<input id="x"></label><label>Сверху<input id="z"></label>
+     <button id="turn" type="button">↻ 90°</button>
+    </div>
+    <button class="apply">Применить размеры и отступы</button>
+   </form>
+   <div class="tints">
+    <label id="woodLabel"><span id="finishType">Дерево</span><input type="color" id="woodPaint"></label>
+    <label id="accentLabel"><span id="materialLabel">Ткань</span><input type="color" id="accentPaint"></label>
+    <button id="remove">Удалить</button>
+   </div>
+   <div class="finishButtons"><button id="quickPalette">Цвета производителей</button><button id="quickBoard">ЛДСП</button></div>
+   <p id="editHint">Все значения в см. Отступы считаются от левой и верхней стен на плане.</p>
+  </div>
+  <div id="message" role="status"></div>
+  <div id="placed">
+   <div id="list"></div>
+   <p id="itemHint"></p>
+   <button id="reset">Вернуть первую расстановку</button>
+  </div>
+  </div>
+  <p id="description"></p>
+  <p id="saving" role="status"></p>
+  <p id="fallback" role="status" hidden>Для объёмного вида нужен WebGL 2.</p>
+ </aside>
+</main>
+<dialog id="social" aria-labelledby="socialTitle">
+ <div class="row"><h2 id="socialTitle">Домики</h2><button id="socialClose" aria-label="Закрыть">×</button></div>
+ <div id="welcome">
+  <p>Планируй дом без регистрации. Чтобы гулять от первого лица, создать персонажа и ходить в гости, войди через Google.</p>
+  <button id="google" class="apply" disabled>Войти через Google</button>
+  <p>Друзья могут смотреть и копировать твои комнаты. Участники одной прогулки видят друг друга и игровые имена. Используй псевдоним и не указывай свой адрес.</p>
+ </div>
+ <form id="avatarForm" hidden>
+  <div id="portrait"><canvas id="doll" aria-label="Твой персонаж в 3D"></canvas>
+   <div><button type="button" id="rotateDoll" aria-label="Повернуть персонажа">↻ 45°</button><button type="button" id="randomize">Случайный образ</button></div>
+  </div>
+  <div id="wardrobe">
+   <label>Псевдоним<input id="nickname" minlength="2" maxlength="20" required autocomplete="off" placeholder="Например, Клевер"></label>
+   <div id="features"></div>
+   <p id="privacy">Друзья смогут смотреть и копировать комнаты. Не указывай своё имя и адрес.</p>
+   <label id="importLabel"><input type="checkbox" id="useGuest"> Взять текущую расстановку из браузера</label>
+   <button type="button" id="logout">Выйти из аккаунта</button>
+  </div>
+  <button id="saveAvatar" class="apply">Создать персонажа</button>
+ </form>
+ <div id="contacts" hidden>
+  <label>Код для друзей</label>
+  <div class="row"><input id="myId" aria-label="Мой код" readonly><button id="copyId">Копировать</button></div>
+  <form class="row" id="addPeer"><input id="friendId" placeholder="Код друга" aria-label="Код друга" required maxlength="64"><button class="apply">Добавить</button></form>
+  <p>После подтверждения заявки вы сможете посещать дома друг друга, копировать комнаты и гулять вместе.</p>
+  <div id="peers"></div>
+ </div>
+ <div id="copyForm" hidden>
+  <p id="details"></p>
+  <label>Моя комната<select id="copyTarget"></select></label>
+  <p>Мебель, цвет стен и пола в выбранной комнате заменятся. Двери и стены останутся на месте. Замену можно отменить.</p>
+  <button class="apply" id="pasteSpace">Заменить и открыть у себя</button>
+ </div>
+ <p id="socialMessage" role="status"></p>
+</dialog>
+<dialog id="destination" aria-labelledby="destTitle">
+ <div class="row"><h2 id="destTitle">Куда поставить?</h2><button id="destClose" aria-label="Вернуться в каталог">×</button></div>
+ <div id="picked"></div>
+ <div id="choices"></div>
+</dialog>
+<dialog id="studio" aria-labelledby="studioTitle">
+ <div class="row studioHead">
+  <h2 id="studioTitle"></h2>
+  <button id="dismiss" aria-label="Закрыть без сохранения" autofocus>×</button>
+ </div>
+ <div id="workbench">
+  <div id="stage">
+   <canvas id="sample" aria-label="Модель выбранной мебели"></canvas>
+   <canvas id="footprint" hidden aria-label="Вид сверху"></canvas>
+   <div id="stageTools">
+    <button id="spin" aria-pressed="true">Пауза</button>
+    <button id="step" aria-label="Повернуть модель на 45 градусов">↻ 45°</button>
+   </div>
+   <div id="caption"><strong id="finishName"></strong><span id="measure"></span></div>
+  </div>
+  <div id="settings">
+   <form id="spec" novalidate>
+    <h3 id="sizeHeading">Размеры, см</h3>
+    <label id="slotLabel" hidden>Дверной проём<select id="slot"></select></label>
+    <div class="fields">
+     <label>Ширина<input id="sw" type="number" min="20" max="1172" required></label>
+     <label>Глубина<input id="sd" type="number" min="20" max="1172" required></label>
+     <label>Высота<input id="sh" type="number" min="20" max="325" required></label>
+    </div>
+    <p id="bedNote">Высота до верха матраса, без изголовья.</p>
+    <h3>Отделка</h3>
+    <label class="coating" id="timber"><span id="surfaceType">Дерево</span><input type="color" id="swood"></label>
+    <label class="coating" id="fittings"><span id="surface"></span><input type="color" id="saccent"></label>
+    <div class="finishButtons">
+     <button type="button" id="openPalette">Цвета производителей</button>
+     <button type="button" id="openBoard">ЛДСП</button>
+    </div>
+    <p id="placement"></p>
+    <button id="findPlace" type="button" hidden>Найти свободное место</button>
+   </form>
+   <div id="board" hidden>
+    <div class="row"><button id="backBoard">← Настройки</button><strong>ЛДСП</strong></div>
+    <div class="row" id="boardColor">
+     <input type="color" id="boardPicker" aria-label="Цвет ЛДСП">
+     <input id="boardHex" maxlength="7" spellcheck="false" aria-label="HEX-код цвета ЛДСП">
+    </div>
+    <label>Оттенок <output for="hue"></output><input type="range" id="hue" max="360"></label>
+    <label>Насыщенность <output for="sat"></output><input type="range" id="sat" max="100"></label>
+    <label>Светлота <output for="light"></output><input type="range" id="light" max="100"></label>
+    <p>Однотонная поверхность без рисунка древесины.</p>
+   </div>
+   <div id="palette" hidden>
+    <div class="row"><button id="backSpec">← Настройки</button><span id="total" role="status"></span>
+     <div class="row"><button id="prevSet" aria-label="Предыдущие образцы">↑</button><button id="nextSet" aria-label="Следующие образцы">↓</button></div>
+    </div>
+    <nav id="sampleTabs" aria-label="Материал">
+     <button id="woodTab">Дерево</button><button id="otherTab">Металл</button>
+    </nav>
+    <input type="search" id="query" aria-label="Поиск по названию или артикулу" placeholder="Название или артикул">
+    <div id="swatches"></div>
+    <p>Оттенки и рисунок волокон примерные. Перед покупкой сверь их с образцом.</p>
+   </div>
+  </div>
+ </div>
+ <div id="studioError" role="alert"></div>
+ <div class="row studioFoot">
+  <button id="cancel">Отмена</button>
+  <button id="commit" class="apply" type="submit" form="spec">Поставить в комнату</button>
+ </div>
+</dialog>
+<script type="module">/*APP*/</script>
+</body></html>

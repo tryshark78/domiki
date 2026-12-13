@@ -1,0 +1,7 @@
+node_modules/
+*.log
+.firebase/
+design/shots/
+design/test/
+*.local.*
+.env*

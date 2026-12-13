@@ -1,0 +1,86 @@
+{
+  "rules": {
+    "profiles": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['nick','look'])",
+        "nick": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9а-яА-ЯёЁ _-]{2,20}$/)"
+        },
+        "look": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-5][0-3][0-5][0-3][0-3]$/)"
+        },
+        "$extra": {
+          ".validate": false
+        }
+      }
+    },
+    "inbox": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        "$peer": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $peer",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && $peer !== $uid && ((!newData.exists() && (auth.uid === $peer || auth.uid === $uid)) || (auth.uid === $peer && root.child('profiles').child(auth.uid).exists() && root.child('profiles').child($uid).exists() && newData.val() === true))"
+        }
+      }
+    },
+    "sent": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        "$peer": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((auth.uid === $uid && newData.val() === true && root.child('profiles').child($peer).exists()) || (!newData.exists() && (auth.uid === $uid || auth.uid === $peer)))"
+        }
+      }
+    },
+    "homes": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === $uid || (root.child('inbox').child($uid).child(auth.uid).val() === true && root.child('inbox').child(auth.uid).child($uid).val() === true))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.parent().parent().child('profiles').child(auth.uid).exists()",
+        ".validate": "newData.hasChildren(['plan','rev'])",
+        "plan": {
+          ".validate": "newData.isString() && newData.val().length <= 220000"
+        },
+        "rev": {
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1)"
+        },
+        "$extra": {
+          ".validate": false
+        }
+      }
+    },
+    "walks": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === $uid || (root.child('inbox').child($uid).child(auth.uid).val() === true && root.child('inbox').child(auth.uid).child($uid).val() === true))",
+        "$peer": {
+          ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === $peer || auth.uid === $uid) && !newData.exists()) || (auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === $uid || (root.child('inbox').child($uid).child(auth.uid).val() === true && root.child('inbox').child(auth.uid).child($uid).val() === true)) && auth.uid === $peer && root.child('profiles').child(auth.uid).exists())",
+          ".validate": "newData.hasChildren(['x','z','y','yaw','at','look','nick'])",
+          "x": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 690"
+          },
+          "z": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1172"
+          },
+          "y": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 330"
+          },
+          "yaw": {
+            ".validate": "newData.isNumber() && newData.val() >= -3.15 && newData.val() <= 3.15"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now && newData.val() > now-5000"
+          },
+          "look": {
+            ".validate": "newData.val() === root.child('profiles').child(auth.uid).child('look').val()"
+          },
+          "nick": {
+            ".validate": "newData.val() === root.child('profiles').child(auth.uid).child('nick').val()"
+          },
+          "$extra": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

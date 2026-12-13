@@ -1,0 +1,94 @@
+#community{display:flex;align-items:center;gap:6px;min-width:0}
+#account{width:auto;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#social{width:min(94vw,475px);max-width:100%;max-height:94dvh;padding:20px;border:0;border-radius:var(--radius);background:var(--white);color:var(--ink)}
+#social[open]{animation:enterStudio var(--ease)}
+#social::backdrop{background:color-mix(in oklch,var(--ink) 57%,transparent)}
+#social.wide{width:min(96vw,920px)}
+#socialClose{font:26px var(--body);border:0}
+#avatarForm{display:grid;grid-template-columns:1fr;gap:12px;margin-top:8px}
+#portrait{display:flex;flex-direction:column;align-items:center;background:radial-gradient(#37423919 .8px,transparent 1px) 0 0/16px 16px,var(--paper);min-width:0;padding:12px}
+#portrait div{display:flex;gap:6px}
+#doll{position:static;flex:1;min-height:0;width:100%;height:0;cursor:default}
+#wardrobe{min-width:0}
+#wardrobe label{display:block;color:var(--ink)}
+#nickname{margin:4px 0}
+#features>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}
+#features>div:has(.pigment){grid-template-columns:repeat(6,minmax(0,1fr))}
+#features b{grid-column:1/-1;font:14px var(--body)}
+#features button{min-width:0;font-size:13px;padding:2px;min-height:44px}
+#features button[aria-pressed=true]:not(.pigment){background:var(--pine);color:var(--white)}
+.pigment{border:2px solid transparent}
+.pigment:before{content:'';display:block;background:var(--swatch);height:34px;border-radius:3px}
+.pigment[aria-pressed=true]{border-color:var(--pine)}
+#features button:focus-visible{outline-offset:0}
+#logout{display:block;margin:auto;border:0;color:var(--pine)}
+#privacy,#socialMessage{margin:8px 0;font-size:13px}
+#socialMessage:empty,#company:empty{display:none}
+#socialMessage{background:var(--wash);padding:8px;color:var(--ink)}
+#contacts label{display:block;margin:12px 0 4px}
+#contacts .row{margin-bottom:12px}
+#contacts input{min-width:0}
+#addPeer button{width:auto}
+#peers>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+#peers b{overflow-wrap:anywhere}
+#peers span{color:var(--mid);margin-right:auto}
+#peers button{padding-inline:7px}
+#peers button:first-of-type{background:var(--pine);color:white;flex-basis:40%}
+#atFriend{display:grid;gap:10px}
+#atFriend strong{font:26px var(--title);overflow-wrap:anywhere}
+#returnHome{background:var(--pine);color:white}
+.visiting #departments,.visiting #browse,.visiting #furnishing,.visiting #undo,.visiting #panelTitle,.visiting #saving,.visiting #pencil{display:none}
+#copyTarget{width:100%;background:white;color:var(--ink);border:1px solid var(--mid);height:44px;font:16px var(--body)}
+#company{position:absolute;right:var(--edge);top:calc(var(--edge) + 52px);padding:6px 12px;max-width:48vw;background:var(--paper);color:var(--pine);font-weight:bold;font-size:14px;overflow-wrap:anywhere}
+@media(min-width:800px){
+ #avatarForm{grid-template-columns:minmax(0,1fr) minmax(390px,1.05fr);gap:22px}
+ #features>div,#features>div:has(.pigment){grid-template-columns:75px repeat(4,minmax(0,1fr));align-items:center}
+ #features>div:has(.pigment){grid-template-columns:75px repeat(6,minmax(0,1fr))}
+ #features b{grid-column:1}
+}
+@media(max-width:799px){
+ #portrait{height:clamp(135px,30dvh,310px);padding:6px}
+ #social{padding:12px}
+ #socialTitle{font-size:23px}
+ #features button{font-size:12px}
+ #features b{font-weight:bold}
+ #social.wide{height:96dvh;max-height:96dvh;display:flex;flex-direction:column}
+ #social.wide:not([open]){display:none}
+ #avatarForm{grid-template-rows:auto minmax(0,1fr);min-height:0}
+ #wardrobe{overflow:auto;padding:5px}
+}
+@media(max-width:1120px){
+ header #summary{display:none}
+ header nav button{padding-inline:10px}
+}
+@media(max-width:849px){
+ header{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;padding:8px 14px}
+ #community{grid-row:1;grid-column:2;justify-self:end}
+ header h1{font-size:22px;overflow-wrap:anywhere}
+ #community button{padding-inline:8px;font-size:13px}
+ #account{max-width:85px}
+ header nav{width:max-content}
+ header nav:last-of-type{justify-self:end}
+}
+@media(max-width:400px){header nav button,#scope button{padding:0 7px}}
+@media(prefers-reduced-motion:reduce){#social[open]{animation:none}}
+#wardrobe #importLabel{display:flex;align-items:center;gap:8px;margin:6px 0 12px}
+#useGuest{width:20px;min-height:20px;flex-shrink:0;margin:0;accent-color:var(--pine)}
+#nickname:focus-visible{outline-offset:0}
+#wardrobe{padding:4px;overflow-x:hidden}
+@media(min-width:650px) and (max-width:799px){
+ #features>div,#features>div:has(.pigment){grid-template-columns:85px repeat(4,minmax(0,1fr));align-items:center}
+ #features>div:has(.pigment){grid-template-columns:85px repeat(6,minmax(0,1fr))}
+ #features b{grid-column:1}
+}
+@media(min-width:800px){
+ #portrait{grid-row:1/3}
+ #avatarForm{row-gap:6px}
+}
+@media(max-width:799px){
+ #avatarForm{grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
+}
+
+#tourNotice{top:var(--edge);bottom:auto}
+@media(max-width:750px){#tourNotice{top:auto;bottom:25%;max-width:90%}}
+#company{max-height:23vh;overflow:hidden}
